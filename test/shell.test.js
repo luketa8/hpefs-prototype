@@ -39,21 +39,32 @@ test('Figma login is the initial screen and matches the desktop frame geometry',
   assert.equal(await page.locator('#login-view').isVisible(), true);
   assert.equal(await page.locator('#shell').isHidden(), true);
   await page.locator('.login-photo').evaluate(image => image.decode());
+  await page.waitForFunction(() => {
+    const video = document.querySelector('#login-video');
+    return !video.paused && video.readyState >= 2 && video.videoWidth === 744;
+  }, null, { timeout: 10000 });
   const result = await page.evaluate(async () => {
     await document.fonts.ready;
     const box = selector => {
       const { x, y, width, height } = document.querySelector(selector).getBoundingClientRect();
       return { x, y, width, height };
     };
+    const textStyle = selector => {
+      const style = getComputedStyle(document.querySelector(selector));
+      return { fontSize: style.fontSize, lineHeight: style.lineHeight, fontWeight: style.fontWeight };
+    };
     const logo = document.querySelector('.login-brand img');
     const photo = document.querySelector('.login-photo');
+    const video = document.querySelector('#login-video');
     return {
       logo: { box: box('.login-brand img'), width: logo.naturalWidth, height: logo.naturalHeight, source: new URL(logo.src).pathname },
       photo: { box: box('.login-visual'), width: photo.naturalWidth, height: photo.naturalHeight, source: new URL(photo.src).pathname },
+      video: { paused: video.paused, muted: video.muted, loop: video.loop, playsInline: video.playsInline, autoplay: video.autoplay, width: video.videoWidth, height: video.videoHeight, source: new URL(video.currentSrc).pathname },
       main: box('.login-main'),
       gateway: box('.login-gateway'),
       loginActions: box('.login-actions'),
       gatewayTitle: box('#login-gateway-title'),
+      description: box('.login-description'),
       continueText: box('.login-actions > p'),
       primaryAction: box('#sign-in'),
       secondaryActions: box('.login-secondary-actions'),
@@ -62,16 +73,29 @@ test('Figma login is the initial screen and matches the desktop frame geometry',
       titleFont: getComputedStyle(document.querySelector('#login-heading')).fontFamily,
       titleWeight: getComputedStyle(document.querySelector('#login-heading')).fontWeight,
       gatewayTitleWeight: getComputedStyle(document.querySelector('#login-gateway-title')).fontWeight,
+      typography: {
+        title: textStyle('#login-heading'),
+        tagline: textStyle('.login-tagline'),
+        description: textStyle('.login-description'),
+        gatewayTitle: textStyle('#login-gateway-title'),
+        intro: textStyle('.login-actions > p:not(.login-notice)'),
+        button: textStyle('#sign-in'),
+        help: textStyle('.login-help'),
+        footer: textStyle('.login-footer'),
+      },
+      secondaryBackground: getComputedStyle(document.querySelector('.login-secondary')).backgroundColor,
     };
   });
   assert.deepEqual(result.logo.box, { x: 48, y: 48, width: 105, height: 30 });
   assert.deepEqual({ width: result.logo.width, height: result.logo.height, source: result.logo.source }, { width: 105, height: 30, source: '/assets/hpe-logo.svg' });
   assert.deepEqual(result.photo.box, { x: 48, y: 143, width: 744, height: 688 });
   assert.deepEqual({ width: result.photo.width, height: result.photo.height, source: result.photo.source }, { width: 816, height: 480, source: '/assets/hpefs-login-photo.png' });
+  assert.deepEqual(result.video, { paused: false, muted: true, loop: true, playsInline: true, autoplay: true, width: 744, height: 688, source: '/assets/hpefs-login-video.mp4' });
   assert.deepEqual(result.main, { x: 48, y: 102, width: 1344, height: 770 });
   assert.deepEqual(result.gateway, { x: 840, y: 102, width: 552, height: 770 });
   assert.deepEqual(result.loginActions, { x: 916, y: 353, width: 400, height: 268 });
   assert.deepEqual(result.gatewayTitle, { x: 916, y: 353, width: 400, height: 40 });
+  assert.deepEqual(result.description, { x: 96, y: 699, width: 648, height: 84 });
   assert.deepEqual(result.continueText, { x: 916, y: 417, width: 400, height: 24 });
   assert.deepEqual(result.primaryAction, { x: 916, y: 465, width: 400, height: 48 });
   assert.deepEqual(result.secondaryActions, { x: 916, y: 529, width: 400, height: 48 });
@@ -81,8 +105,19 @@ test('Figma login is the initial screen and matches the desktop frame geometry',
   assert.equal(result.helpLink.height, 20);
   assert.deepEqual(result.footer, { x: 48, y: 896, width: 1344, height: 48 });
   assert.match(result.titleFont, /"HPE Graphik", Arial, sans-serif/);
-  assert.equal(result.titleWeight, '500');
+  assert.equal(result.titleWeight, '400');
   assert.equal(result.gatewayTitleWeight, '500');
+  assert.deepEqual(result.typography, {
+    title: { fontSize: '42px', lineHeight: '48px', fontWeight: '400' },
+    tagline: { fontSize: '24px', lineHeight: '32px', fontWeight: '500' },
+    description: { fontSize: '18px', lineHeight: '28px', fontWeight: '400' },
+    gatewayTitle: { fontSize: '32px', lineHeight: '40px', fontWeight: '500' },
+    intro: { fontSize: '16px', lineHeight: '24px', fontWeight: '400' },
+    button: { fontSize: '18px', lineHeight: '28px', fontWeight: '500' },
+    help: { fontSize: '14px', lineHeight: '20px', fontWeight: '500' },
+    footer: { fontSize: '12px', lineHeight: '16px', fontWeight: '400' },
+  });
+  assert.equal(result.secondaryBackground, 'rgba(255, 255, 255, 0.06)');
   await page.setViewportSize({ width: 1280, height: 720 });
   const compactDesktop = await page.evaluate(() => {
     const box = selector => {
@@ -99,15 +134,17 @@ test('Figma login is the initial screen and matches the desktop frame geometry',
 test('sign-in is a static transition and the active rail badge is gray and accessible', async () => {
   const page = await browser.newPage();
   await page.goto(url);
+  await page.waitForFunction(() => !document.querySelector('#login-video').paused, null, { timeout: 10000 });
   await page.getByRole('button', { name: 'Register' }).click();
   assert.equal(await page.locator('#login-notice').textContent(), 'Registration is not available in this static prototype.');
   await page.getByRole('button', { name: 'Sign in' }).click();
   assert.equal(await page.locator('#login-view').isHidden(), true);
   assert.equal(await page.locator('#shell').isVisible(), true);
+  assert.equal(await page.locator('#login-video').evaluate(video => video.paused), true);
   assert.equal(await page.title(), 'Prototype workspace | HPE Financial Services Portal');
   assert.equal(await page.locator('.skip-link').getAttribute('href'), '#main-content');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'main-heading');
-  const titleStyles = await page.evaluate(() => [...document.querySelectorAll('h1, h2, h3, .brand, .eyebrow, .nav-label, .login-tagline')].map(element => ({
+  const titleStyles = await page.evaluate(() => [...document.querySelectorAll('#shell h1, #shell h2, #shell h3, #shell .brand, #shell .eyebrow, #shell .nav-label, .login-tagline')].map(element => ({
     family: getComputedStyle(element).fontFamily,
     weight: getComputedStyle(element).fontWeight,
   })));
@@ -157,6 +194,56 @@ test('shell controls update visibility, focus and filtering', async () => {
   await page.close();
 });
 
+test('login video can be paused and reduced motion keeps the static poster', async () => {
+  const rangeResponse = await fetch(`${url}/assets/hpefs-login-video.mp4`, { headers: { Range: 'bytes=0-1023' } });
+  assert.equal(rangeResponse.status, 206);
+  assert.match(rangeResponse.headers.get('content-range'), /^bytes 0-1023\/\d+$/);
+  assert.equal((await rangeResponse.arrayBuffer()).byteLength, 1024);
+
+  const page = await browser.newPage();
+  await page.goto(url);
+  assert.equal(await page.evaluate(() => document.activeElement === document.body), true);
+  await page.waitForFunction(() => !document.querySelector('#login-video').paused, null, { timeout: 10000 });
+  await page.waitForFunction(() => !document.querySelector('#video-toggle').hidden, null, { timeout: 10000 });
+  assert.equal(await page.getByRole('button', { name: 'Pause background video' }).isVisible(), true);
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.classList.contains('skip-link')), true);
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'video-toggle');
+  const focusStyle = await page.locator('#video-toggle').evaluate(button => {
+    const style = getComputedStyle(button);
+    return { outlineColor: style.outlineColor, outlineWidth: style.outlineWidth, boxShadow: style.boxShadow };
+  });
+  assert.equal(focusStyle.outlineColor, 'rgb(0, 229, 196)');
+  assert.equal(focusStyle.outlineWidth, '3px');
+  assert.match(focusStyle.boxShadow, /rgb\(29, 31, 39\)/);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('#login-video').paused);
+  await page.waitForFunction(() => document.querySelector('#video-toggle-label').textContent === 'Play background video');
+  assert.equal(await page.getByRole('button', { name: 'Play background video' }).isVisible(), true);
+  await page.getByRole('button', { name: 'Play background video' }).click();
+  await page.waitForFunction(() => !document.querySelector('#login-video').paused);
+  await page.close();
+
+  const reducedContext = await browser.newContext({ reducedMotion: 'reduce' });
+  const reducedPage = await reducedContext.newPage();
+  await reducedPage.goto(url);
+  const reducedState = await reducedPage.evaluate(() => ({
+    paused: document.querySelector('#login-video').paused,
+    autoplay: document.querySelector('#login-video').autoplay,
+    videoDisplay: getComputedStyle(document.querySelector('#login-video')).display,
+    posterDisplay: getComputedStyle(document.querySelector('.login-photo')).display,
+    toggleHidden: document.querySelector('#video-toggle').hidden,
+  }));
+  assert.deepEqual(reducedState, { paused: true, autoplay: false, videoDisplay: 'none', posterDisplay: 'block', toggleHidden: true });
+  await reducedPage.locator('.login-photo').evaluate(image => image.decode());
+  await reducedPage.emulateMedia({ reducedMotion: 'no-preference' });
+  await reducedPage.waitForFunction(() => !document.querySelector('#login-video').paused, null, { timeout: 10000 });
+  await reducedPage.emulateMedia({ reducedMotion: 'reduce' });
+  await reducedPage.waitForFunction(() => document.querySelector('#login-video').paused);
+  await reducedContext.close();
+});
+
 test('skip link and panel controls work from the keyboard', async () => {
   const page = await browser.newPage();
   await page.goto(url);
@@ -189,13 +276,15 @@ test('hosted HPE Graphik loads for regular and medium text with the requested fa
       family: getComputedStyle(document.body).fontFamily,
       titleFamily: getComputedStyle(document.querySelector('h1')).fontFamily,
       titleWeight: getComputedStyle(document.querySelector('h1')).fontWeight,
+      shellTitleWeight: getComputedStyle(document.querySelector('#main-heading')).fontWeight,
       regularLoaded: regular.some(font => font.status === 'loaded'),
       mediumLoaded: medium.some(font => font.status === 'loaded'),
     };
   });
   assert.match(fonts.family, /"HPE Graphik", Arial, sans-serif/);
   assert.match(fonts.titleFamily, /"HPE Graphik", Arial, sans-serif/);
-  assert.equal(fonts.titleWeight, '500');
+  assert.equal(fonts.titleWeight, '400');
+  assert.equal(fonts.shellTitleWeight, '500');
   assert.equal(fonts.regularLoaded, true);
   assert.equal(fonts.mediumLoaded, true);
   await page.close();

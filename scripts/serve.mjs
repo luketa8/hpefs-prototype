@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const port = Number(process.env.PORT ?? 4173);
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp4': 'video/mp4' };
 
 const server = createServer(async (request, response) => {
   let pathname;
@@ -22,7 +22,27 @@ const server = createServer(async (request, response) => {
   }
   try {
     const body = await readFile(file);
-    response.writeHead(200, { 'Content-Type': types[extname(file)], 'Cache-Control': 'no-store' }).end(body);
+    const headers = { 'Content-Type': types[extname(file)], 'Cache-Control': 'no-store', 'Content-Length': body.length };
+    if (extname(file) === '.mp4') {
+      headers['Accept-Ranges'] = 'bytes';
+      const range = request.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
+      if (range) {
+        const start = range[1] ? Number(range[1]) : Math.max(body.length - Number(range[2]), 0);
+        const end = range[2] ? Math.min(Number(range[2]), body.length - 1) : body.length - 1;
+        if (start >= body.length || start > end) {
+          response.writeHead(416, { 'Content-Range': `bytes */${body.length}` }).end();
+          return;
+        }
+        const chunk = body.subarray(start, end + 1);
+        response.writeHead(206, {
+          ...headers,
+          'Content-Length': chunk.length,
+          'Content-Range': `bytes ${start}-${end}/${body.length}`,
+        }).end(request.method === 'HEAD' ? undefined : chunk);
+        return;
+      }
+    }
+    response.writeHead(200, headers).end(request.method === 'HEAD' ? undefined : body);
   } catch (error) {
     if (error.code === 'ENOENT' || error.code === 'EISDIR') {
       response.writeHead(404).end('Not found');

@@ -37,7 +37,13 @@
       <section class="login-marketing" data-node-id="6250:380" aria-labelledby="login-heading">
         <div class="login-visual" data-node-id="6250:400">
           <img class="login-photo" src="./assets/hpefs-login-photo.png" width="816" height="480" alt="" data-node-id="6241:228">
+          <video class="login-video" id="login-video" muted loop playsinline preload="none" poster="./assets/hpefs-login-photo.png" aria-hidden="true" tabindex="-1">
+            <source src="./assets/hpefs-login-video.mp4" type="video/mp4">
+          </video>
           <div class="login-gradient" aria-hidden="true"></div>
+          <button class="video-toggle" id="video-toggle" type="button" aria-controls="login-video" hidden>
+            <span id="video-toggle-label">Pause background video</span>
+          </button>
           <div class="login-copy" data-node-id="6250:402">
             <h1 id="login-heading" tabindex="-1"><span>Welcome to HPE</span><span>Financial Services Portal</span></h1>
             <p class="login-tagline">Make room for what comes next.</p>

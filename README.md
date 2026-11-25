@@ -9,7 +9,7 @@ Install Node.js 20 or later, then run `npm install` and `npm run dev`. Open <htt
 ## Build the next prototype
 
 - Replace the neutral sections and labels in `src/navigation.js` with the application's navigation. Navigation links currently point to the main canvas as placeholders; connect them to real destinations when screens exist.
-- The initial sign-in screen in `index.html` uses the local Figma-exported logo and hero image. Its Sign in action opens the sample shell; it does not authenticate. Registration and access-request actions are placeholders.
+- The initial sign-in screen in `index.html` uses local Figma-exported branding, a muted looping background video, and its static poster fallback. The video can be paused and is not played when reduced motion is requested. Sign in opens the sample shell; it does not authenticate. Registration and access-request actions are placeholders.
 - Replace the placeholder inside the shell's `main` in `index.html` with the new page. The right `aside` is a non-modal area for contextual content.
 - Adjust the color, spacing, sizing, type and motion variables at the top of `styles.css`. HPE Graphik is loaded from HPE's hosted font service using the `"HPE Graphik", Arial, sans-serif` stack; proprietary font files are not included.
 - `src/app.js` handles the static login transition, navigation disclosure, filtering, the side panel and light/dark theme. The filter only searches the placeholder navigation; it is not a backend search.

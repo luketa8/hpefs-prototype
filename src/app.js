@@ -4,6 +4,10 @@ const shell = document.querySelector('#shell');
 const loginView = document.querySelector('#login-view');
 const skipLink = document.querySelector('.skip-link');
 const loginNotice = document.querySelector('#login-notice');
+const loginVideo = document.querySelector('#login-video');
+const videoToggle = document.querySelector('#video-toggle');
+const videoToggleLabel = document.querySelector('#video-toggle-label');
+const reducedMotionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 const nav = document.querySelector('#local-nav');
 const navTitle = document.querySelector('#nav-title');
 const sectionNav = document.querySelector('#section-nav');
@@ -17,7 +21,56 @@ let currentSection = 'overview';
 let navOpen = true;
 let panelVisible = true;
 
+function updateVideoToggle() {
+  if (reducedMotionPreference.matches) {
+    videoToggle.hidden = true;
+    return;
+  }
+  videoToggleLabel.textContent = loginVideo.paused ? 'Play background video' : 'Pause background video';
+  videoToggle.hidden = false;
+}
+
+function playLoginVideo() {
+  if (reducedMotionPreference.matches) {
+    loginVideo.autoplay = false;
+    loginVideo.pause();
+    videoToggle.hidden = true;
+    return;
+  }
+  loginVideo.preload = 'auto';
+  loginVideo.autoplay = true;
+  loginVideo.play().catch(error => {
+    loginVideo.autoplay = false;
+    updateVideoToggle();
+    if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') {
+      console.error('Unable to play the decorative login video; its static poster remains available.', error);
+    }
+  });
+}
+
+loginVideo.addEventListener('play', updateVideoToggle);
+loginVideo.addEventListener('pause', updateVideoToggle);
+videoToggle.addEventListener('click', () => {
+  if (loginVideo.paused) playLoginVideo();
+  else {
+    loginVideo.autoplay = false;
+    loginVideo.pause();
+    updateVideoToggle();
+  }
+});
+reducedMotionPreference.addEventListener('change', () => {
+  if (reducedMotionPreference.matches) {
+    loginVideo.autoplay = false;
+    loginVideo.pause();
+    videoToggle.hidden = true;
+  } else playLoginVideo();
+});
+playLoginVideo();
+
 document.querySelector('#sign-in').addEventListener('click', () => {
+  loginVideo.pause();
+  loginVideo.autoplay = false;
+  videoToggle.hidden = true;
   loginView.hidden = true;
   shell.hidden = false;
   skipLink.href = '#main-content';
