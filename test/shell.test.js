@@ -63,6 +63,36 @@ test('skip link and panel controls work from the keyboard', async () => {
   await page.close();
 });
 
+test('hosted HPE Graphik loads for regular and bold text with fallbacks retained', async () => {
+  const page = await browser.newPage();
+  await page.goto(url);
+  const fonts = await page.evaluate(async () => {
+    await new Promise(resolve => {
+      const link = document.querySelector('link[href*="hpe-hfws-fontface-core"]');
+      if (link?.sheet) resolve();
+      else link?.addEventListener('load', resolve, { once: true });
+    });
+    const regular = await document.fonts.load('400 14px "HPE Graphik Regular"');
+    const semibold = await document.fonts.load('600 16px "HPE Graphik Semibold"');
+    const bold = await document.fonts.load('700 30px "HPE Graphik Bold"');
+    return {
+      family: getComputedStyle(document.body).fontFamily,
+      sectionHeadingFamily: getComputedStyle(document.querySelector('h2')).fontFamily,
+      sectionHeadingWeight: getComputedStyle(document.querySelector('h2')).fontWeight,
+      regularLoaded: regular.some(font => font.status === 'loaded'),
+      semiboldLoaded: semibold.some(font => font.status === 'loaded'),
+      boldLoaded: bold.some(font => font.status === 'loaded'),
+    };
+  });
+  assert.match(fonts.family, /"HPE Graphik Regular".*Arial/);
+  assert.match(fonts.sectionHeadingFamily, /"HPE Graphik Semibold".*Arial/);
+  assert.equal(fonts.sectionHeadingWeight, '600');
+  assert.equal(fonts.regularLoaded, true);
+  assert.equal(fonts.semiboldLoaded, true);
+  assert.equal(fonts.boldLoaded, true);
+  await page.close();
+});
+
 test('shell reflows at 320px and has no automated WCAG violations in either theme', async () => {
   const context = await browser.newContext({ viewport: { width: 320, height: 800 } });
   const page = await context.newPage();

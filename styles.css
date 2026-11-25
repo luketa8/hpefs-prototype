@@ -19,7 +19,7 @@
   --radius-control: 8px;
   --space-page: clamp(24px, 3vw, 48px);
   --motion: 180ms ease;
-  font-family: "HPE Graphik", Arial, sans-serif;
+  font-family: "HPE Graphik Regular", Arial, sans-serif;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -80,6 +80,9 @@ a { color: inherit; }
 main { padding: 28px var(--space-page) 48px; }
 main:focus { outline: none; }
 h1 { margin: 0; font-size: 30px; line-height: 1.2; letter-spacing: -.025em; }
+h1, .brand { font-family: "HPE Graphik Bold", Arial, sans-serif; }
+h2, h3, .eyebrow, .nav-label { font-family: "HPE Graphik Semibold", Arial, sans-serif; }
+h2, h3 { font-weight: 600; }
 .page-heading { margin-bottom: 48px; }
 .empty-state { max-width: 620px; padding: 32px; border-radius: 12px; background: var(--surface-muted); }
 .empty-state h2 { margin: 20px 0 8px; font-size: 20px; line-height: 1.3; }
