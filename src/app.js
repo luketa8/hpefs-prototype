@@ -5,8 +5,6 @@ const loginView = document.querySelector('#login-view');
 const skipLink = document.querySelector('.skip-link');
 const loginNotice = document.querySelector('#login-notice');
 const loginVideo = document.querySelector('#login-video');
-const videoToggle = document.querySelector('#video-toggle');
-const videoToggleLabel = document.querySelector('#video-toggle-label');
 const reducedMotionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 const nav = document.querySelector('#local-nav');
 const navTitle = document.querySelector('#nav-title');
@@ -17,75 +15,129 @@ const panel = document.querySelector('#side-panel');
 const panelOpen = document.querySelector('#panel-open');
 const search = document.querySelector('#search');
 const searchStatus = document.querySelector('#search-status');
+const dashboardStatus = document.querySelector('#dashboard-status');
+const dashboardSearch = document.querySelector('#dashboard-search-input');
+const invoiceSearch = document.querySelector('#invoice-search');
+const themeToggle = document.querySelector('#theme-toggle');
 let currentSection = 'overview';
 let navOpen = true;
 let panelVisible = true;
+let loginVideoTimeout;
+let loginVideoHasPlayed = false;
+let lastNavigationQuery = '';
 
-function updateVideoToggle() {
-  if (reducedMotionPreference.matches) {
-    videoToggle.hidden = true;
-    return;
+const dashboardAssetFiles = {
+  'open-navigation': 'open-navigation.svg',
+  home: 'home.svg',
+  contracts: 'contracts.svg',
+  invoices: 'invoices.svg',
+  reports: 'reports.svg',
+  assets: 'assets.svg',
+  support: 'support.svg',
+  help: 'help.svg',
+  settings: 'settings.svg',
+  'sidebar-divider': 'sidebar-divider.svg',
+  notification: 'app-menu-a.svg',
+  'theme-toggle': 'app-menu-b.svg',
+  avatar: 'avatar.png',
+  logo: 'hpe-logo.svg',
+  'header-search': 'header-search.svg',
+  'invoice-search': 'search.svg',
+  'account-chevron': 'account-chevron.svg',
+  refresh: 'refresh.svg',
+  arrow: 'invoice-link.svg',
+  'status-warning': 'status-warning.svg',
+  'status-info': 'status-info.svg',
+  'status-critical': 'status-critical.svg',
+  more: 'more.svg',
+  download: 'download.svg',
+};
+const darkDashboardAssetFiles = {
+  arrow: 'kpi-icon.svg',
+  'invoice-search': 'header-search.svg',
+  more: 'download.svg',
+  download: 'kpi-icon-secondary.svg',
+};
+
+function updateDashboardAssets(theme) {
+  for (const image of document.querySelectorAll('[data-theme-asset]')) {
+    const assetName = image.dataset.themeAsset;
+    const filename = theme === 'dark'
+      ? darkDashboardAssetFiles[assetName] ?? dashboardAssetFiles[assetName]
+      : dashboardAssetFiles[assetName];
+    image.src = `./assets/dashboard/${theme}/${filename}`;
   }
-  videoToggleLabel.textContent = loginVideo.paused ? 'Play background video' : 'Pause background video';
-  videoToggle.hidden = false;
 }
 
 function playLoginVideo() {
-  if (reducedMotionPreference.matches) {
+  if (reducedMotionPreference.matches || loginVideoHasPlayed) {
     loginVideo.autoplay = false;
     loginVideo.pause();
-    videoToggle.hidden = true;
+    loginVideo.hidden = true;
     return;
   }
+  loginVideo.hidden = false;
   loginVideo.preload = 'auto';
   loginVideo.autoplay = true;
-  loginVideo.play().catch(error => {
+  loginVideo.play().then(() => {
+    if (loginView.hidden || reducedMotionPreference.matches) {
+      stopLoginVideo();
+      return;
+    }
+    loginVideoHasPlayed = true;
+    loginVideoTimeout = window.setTimeout(() => {
+      loginVideo.pause();
+      loginVideo.autoplay = false;
+      loginVideo.hidden = true;
+    }, 5000);
+  }).catch(error => {
     loginVideo.autoplay = false;
-    updateVideoToggle();
+    loginVideo.hidden = true;
     if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') {
       console.error('Unable to play the decorative login video; its static poster remains available.', error);
     }
   });
 }
 
-loginVideo.addEventListener('play', updateVideoToggle);
-loginVideo.addEventListener('pause', updateVideoToggle);
-videoToggle.addEventListener('click', () => {
-  if (loginVideo.paused) playLoginVideo();
-  else {
-    loginVideo.autoplay = false;
-    loginVideo.pause();
-    updateVideoToggle();
-  }
-});
+function stopLoginVideo() {
+  window.clearTimeout(loginVideoTimeout);
+  loginVideo.pause();
+  loginVideo.autoplay = false;
+  loginVideo.hidden = true;
+}
+
 reducedMotionPreference.addEventListener('change', () => {
   if (reducedMotionPreference.matches) {
-    loginVideo.autoplay = false;
-    loginVideo.pause();
-    videoToggle.hidden = true;
+    loginVideoHasPlayed = true;
+    stopLoginVideo();
   } else playLoginVideo();
 });
 playLoginVideo();
 
 document.querySelector('#sign-in').addEventListener('click', () => {
-  loginVideo.pause();
-  loginVideo.autoplay = false;
-  videoToggle.hidden = true;
+  stopLoginVideo();
   loginView.hidden = true;
   shell.hidden = false;
+  shell.classList.add('dashboard-active');
   skipLink.href = '#main-content';
-  document.title = 'Prototype workspace | HPE Financial Services Portal';
+  document.title = 'Dashboard | HPE Financial Services Portal';
+  currentSection = 'workspace';
+  renderNavigation();
+  setNavigation(false);
+  setPanel(false);
   document.querySelector('#main-heading').focus();
 });
 
 for (const button of document.querySelectorAll('[data-prototype-message]')) {
   button.addEventListener('click', () => {
-    loginNotice.textContent = button.dataset.prototypeMessage;
-    loginNotice.hidden = false;
+    if (button.closest('#login-view')) {
+      loginNotice.classList.remove('sr-only');
+      loginNotice.textContent = button.dataset.prototypeMessage;
+    } else dashboardStatus.textContent = button.dataset.prototypeMessage;
   });
 }
 
-function renderNavigation() {
+function renderNavigation(announceAll = false) {
   const section = sections[currentSection];
   const items = filterItems(section.items, search.value);
   navTitle.textContent = section.label;
@@ -111,7 +163,11 @@ function renderNavigation() {
     empty.textContent = 'No matching navigation items.';
     sectionNav.append(empty);
   }
-  searchStatus.textContent = search.value.trim() ? `${items.length} navigation ${items.length === 1 ? 'item' : 'items'} found.` : '';
+  const query = search.value.trim();
+  searchStatus.textContent = query
+    ? `${items.length} navigation ${items.length === 1 ? 'item' : 'items'} found.`
+    : announceAll ? `Showing all ${section.items.length} navigation items.` : '';
+  lastNavigationQuery = query;
 }
 
 function setNavigation(open) {
@@ -119,9 +175,11 @@ function setNavigation(open) {
   nav.hidden = !open;
   shell.classList.toggle('nav-closed', !open);
   navToggle.setAttribute('aria-expanded', String(open));
+  navToggle.setAttribute('aria-label', open ? 'Close navigation panel' : 'Open navigation panel');
   for (const button of sectionButtons) {
-    const selected = open && button.dataset.section === currentSection;
-    button.setAttribute('aria-expanded', String(selected));
+    const selected = button.dataset.section === currentSection;
+    button.setAttribute('aria-expanded', String(open && selected));
+    button.setAttribute('aria-pressed', String(selected));
     button.classList.toggle('is-active', selected);
   }
 }
@@ -131,7 +189,7 @@ function setPanel(open) {
   panel.hidden = !open;
   shell.classList.toggle('panel-closed', !open);
   panelOpen.setAttribute('aria-expanded', String(open));
-  panelOpen.setAttribute('aria-label', open ? 'Close side panel' : 'Open side panel');
+  panelOpen.setAttribute('aria-label', open ? 'Close notifications' : 'Open notifications');
   panelOpen.classList.toggle('is-active', open);
 }
 
@@ -157,17 +215,53 @@ document.querySelector('#panel-close').addEventListener('click', () => {
   setPanel(false);
   panelOpen.focus();
 });
-document.querySelector('#search-form').addEventListener('submit', event => event.preventDefault());
 search.addEventListener('input', () => {
   if (!navOpen) setNavigation(true);
-  renderNavigation();
+  renderNavigation(Boolean(lastNavigationQuery) && !search.value.trim());
 });
-document.querySelector('#theme-toggle').addEventListener('click', event => {
+document.querySelector('#search-form').addEventListener('submit', event => event.preventDefault());
+document.querySelector('#dashboard-search-form').addEventListener('submit', event => event.preventDefault());
+document.querySelector('#invoice-search-form').addEventListener('submit', event => event.preventDefault());
+
+function filterRows(input, rows, label) {
+  const query = input.value.trim().toLowerCase();
+  let visibleCount = 0;
+  for (const row of rows) {
+    const visible = !query || row.dataset.searchText.includes(query);
+    row.hidden = !visible;
+    if (visible) visibleCount += 1;
+  }
+  dashboardStatus.textContent = query
+    ? `${visibleCount} ${label} ${visibleCount === 1 ? 'result' : 'results'} found.`
+    : `Showing all ${visibleCount} ${label}.`;
+}
+
+const leaseRows = [...document.querySelectorAll('#lease-rows tr')];
+const invoiceRows = [...document.querySelectorAll('#invoice-rows tr')];
+dashboardSearch.addEventListener('input', () => {
+  filterRows(dashboardSearch, [...leaseRows, ...invoiceRows], 'dashboard');
+});
+invoiceSearch.addEventListener('input', () => filterRows(invoiceSearch, invoiceRows, 'invoice'));
+document.querySelector('#dashboard-refresh').addEventListener('click', () => {
+  dashboardStatus.textContent = 'This prototype is showing the latest static sample data.';
+});
+themeToggle.addEventListener('click', () => {
   const dark = document.documentElement.dataset.theme !== 'dark';
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  event.currentTarget.setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} theme`);
-  event.currentTarget.querySelector('use').setAttribute('href', dark ? '#icon-sun' : '#icon-moon');
+  const theme = dark ? 'dark' : 'light';
+  document.documentElement.dataset.theme = theme;
+  themeToggle.setAttribute('aria-pressed', String(dark));
+  themeToggle.setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} theme`);
+  updateDashboardAssets(theme);
 });
 renderNavigation();
-setNavigation(true);
-setPanel(true);
+setDashboardThemeInitial();
+
+function setDashboardThemeInitial() {
+  const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  themeToggle.setAttribute('aria-pressed', String(theme === 'dark'));
+  themeToggle.setAttribute('aria-label', `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`);
+  updateDashboardAssets(theme);
+}
+
+setNavigation(false);
+setPanel(false);

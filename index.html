@@ -37,13 +37,10 @@
       <section class="login-marketing" data-node-id="6250:380" aria-labelledby="login-heading">
         <div class="login-visual" data-node-id="6250:400">
           <img class="login-photo" src="./assets/hpefs-login-photo.png" width="816" height="480" alt="" data-node-id="6241:228">
-          <video class="login-video" id="login-video" muted loop playsinline preload="none" poster="./assets/hpefs-login-photo.png" aria-hidden="true" tabindex="-1">
+          <video class="login-video" id="login-video" muted playsinline preload="none" poster="./assets/hpefs-login-photo.png" aria-hidden="true" tabindex="-1">
             <source src="./assets/hpefs-login-video.mp4" type="video/mp4">
           </video>
           <div class="login-gradient" aria-hidden="true"></div>
-          <button class="video-toggle" id="video-toggle" type="button" aria-controls="login-video" hidden>
-            <span id="video-toggle-label">Pause background video</span>
-          </button>
           <div class="login-copy" data-node-id="6250:402">
             <h1 id="login-heading" tabindex="-1"><span>Welcome to HPE</span><span>Financial Services Portal</span></h1>
             <p class="login-tagline">Make room for what comes next.</p>
@@ -64,7 +61,7 @@
           </div>
           <a class="login-help" href="https://support.hpe.com/connect/s/">Help &amp; FAQ</a>
           <span class="sr-only" id="prototype-disclaimer">Static prototype. Sign in opens the sample workspace; no authentication is performed.</span>
-          <p class="login-notice" id="login-notice" role="status" hidden></p>
+          <p class="login-notice sr-only" id="login-notice" role="status"></p>
         </div>
       </section>
     </main>
@@ -81,50 +78,237 @@
       </nav>
     </footer>
   </div>
-  <div class="shell" id="shell" hidden>
-    <nav class="rail" aria-label="Primary navigation">
-      <button class="icon-button rail-toggle" id="nav-toggle" type="button" aria-label="Toggle navigation panel" aria-controls="local-nav" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#icon-layout"/></svg></button>
+  <div class="shell dashboard-active nav-closed panel-closed" id="shell" hidden>
+    <nav class="rail dashboard-rail" aria-label="Primary navigation">
+      <button class="icon-button rail-toggle" id="nav-toggle" type="button" aria-label="Open navigation panel" aria-controls="local-nav" aria-expanded="false">
+        <img class="dashboard-icon" data-theme-asset="open-navigation" src="./assets/dashboard/light/open-navigation.svg" alt="">
+      </button>
       <div class="rail-group">
-        <button class="icon-button rail-item" type="button" data-section="overview" aria-label="Overview, 2 notifications" aria-controls="local-nav" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#icon-home"/></svg><span class="nav-badge" aria-hidden="true">2</span></button>
-        <button class="icon-button rail-item" type="button" data-section="workspace" aria-label="Workspace" aria-controls="local-nav" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#icon-grid"/></svg></button>
-        <button class="icon-button rail-item" type="button" data-section="resources" aria-label="Resources" aria-controls="local-nav" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#icon-layers"/></svg></button>
+        <button class="icon-button rail-item" type="button" data-section="overview" aria-label="Home" aria-controls="local-nav" aria-expanded="false" aria-pressed="false">
+          <img class="dashboard-icon" data-theme-asset="home" src="./assets/dashboard/light/home.svg" alt="">
+        </button>
+        <button class="icon-button rail-item is-active" type="button" data-section="workspace" aria-label="Contracts and documents, 2 notifications" aria-controls="local-nav" aria-expanded="false" aria-pressed="true">
+          <img class="dashboard-icon" data-theme-asset="contracts" src="./assets/dashboard/light/contracts.svg" alt="">
+          <span class="nav-badge" aria-hidden="true">2</span>
+        </button>
+        <button class="icon-button rail-item" type="button" data-section="resources" aria-label="Invoices" aria-controls="local-nav" aria-expanded="false" aria-pressed="false">
+          <img class="dashboard-icon" data-theme-asset="invoices" src="./assets/dashboard/light/invoices.svg" alt="">
+        </button>
+        <button class="icon-button rail-item" type="button" data-prototype-message="Reports are not available in this static prototype." aria-label="Reports">
+          <img class="dashboard-icon" data-theme-asset="reports" src="./assets/dashboard/light/reports.svg" alt="">
+        </button>
+        <button class="icon-button rail-item" type="button" data-prototype-message="Assets and requests are not available in this static prototype." aria-label="Assets and requests">
+          <img class="dashboard-icon" data-theme-asset="assets" src="./assets/dashboard/light/assets.svg" alt="">
+        </button>
+        <button class="icon-button rail-item" type="button" aria-label="Support" data-prototype-message="Support is not available in this static prototype.">
+          <img class="dashboard-icon" data-theme-asset="support" src="./assets/dashboard/light/support.svg" alt="">
+        </button>
+        <button class="icon-button rail-item" type="button" data-prototype-message="Help is not available in this static prototype." aria-label="Help">
+          <img class="dashboard-icon" data-theme-asset="help" src="./assets/dashboard/light/help.svg" alt="">
+        </button>
+        <button class="icon-button rail-item" type="button" data-prototype-message="Settings are not available in this static prototype." aria-label="Settings">
+          <img class="dashboard-icon" data-theme-asset="settings" src="./assets/dashboard/light/settings.svg" alt="">
+        </button>
       </div>
       <div class="rail-bottom">
-        <button class="icon-button rail-item" id="panel-open" type="button" aria-label="Open side panel" aria-controls="side-panel" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#icon-spark"/></svg></button>
-        <button class="icon-button rail-item" id="theme-toggle" type="button" aria-label="Switch to dark theme"><svg class="icon" aria-hidden="true"><use href="#icon-moon"/></svg></button>
+        <img class="dashboard-divider" data-theme-asset="sidebar-divider" src="./assets/dashboard/light/sidebar-divider.svg" alt="">
+        <button class="icon-button rail-item" type="button" id="panel-open" aria-label="Open notifications" aria-controls="side-panel" aria-expanded="false">
+          <img class="dashboard-icon" data-theme-asset="notification" src="./assets/dashboard/light/app-menu-a.svg" alt="">
+        </button>
+        <button class="icon-button rail-item" id="theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false">
+          <img class="dashboard-icon" data-theme-asset="theme-toggle" src="./assets/dashboard/light/app-menu-b.svg" alt="">
+        </button>
+        <img class="dashboard-avatar" data-theme-asset="avatar" src="./assets/dashboard/light/avatar.png" width="36" height="36" alt="Tina's profile photo">
       </div>
     </nav>
 
-    <aside class="local-nav" id="local-nav" aria-labelledby="nav-title">
-      <div class="local-header"><h2 id="nav-title">Overview</h2><button class="icon-button compact" id="nav-close" type="button" aria-label="Close navigation panel"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
+    <aside class="local-nav" id="local-nav" aria-labelledby="nav-title" hidden>
+      <div class="local-header"><h2 id="nav-title">Workspace</h2><button class="icon-button compact" id="nav-close" type="button" aria-label="Close navigation panel"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
+      <form class="search" id="search-form" role="search">
+        <label class="sr-only" for="search">Filter section navigation</label>
+        <svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg>
+        <input id="search" type="search" placeholder="Filter navigation" autocomplete="off">
+      </form>
       <nav aria-label="Section navigation" id="section-nav"></nav>
     </aside>
 
     <div class="app-frame">
-      <header class="app-header">
-        <a class="brand" href="#main-content" aria-label="Prototype, skip to content"><span class="brand-mark" aria-hidden="true"></span><span>Prototype</span></a>
-        <form class="search" id="search-form" role="search">
-          <label class="sr-only" for="search">Filter section navigation</label>
-          <svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg>
-          <input id="search" type="search" placeholder="Filter navigation" autocomplete="off">
-        </form>
-        <span class="header-context">Design system shell</span>
-      </header>
-      <main id="main-content" tabindex="-1" aria-labelledby="main-heading">
-        <div class="page-heading"><div><p class="eyebrow">Prototype workspace</p><h1 id="main-heading" tabindex="-1">Start building</h1></div></div>
-        <div class="empty-state">
-          <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#icon-grid"/></svg></span>
-          <h2>Your application goes here</h2>
-          <p>This neutral canvas is ready for the next design. Use the navigation and side panel as building blocks.</p>
+      <header class="app-header dashboard-header">
+        <a class="dashboard-brand" href="#main-content" aria-label="HPE Financial Services dashboard">
+          <img data-theme-asset="logo" src="./assets/dashboard/light/hpe-logo.svg" width="104" height="30" alt="HPE">
+          <span>Financial Services</span>
+        </a>
+        <div class="dashboard-header-controls">
+          <form class="dashboard-search" id="dashboard-search-form" role="search">
+            <label class="sr-only" for="dashboard-search-input">Search contracts, invoices, reports</label>
+            <img class="dashboard-icon" data-theme-asset="header-search" src="./assets/dashboard/light/header-search.svg" alt="">
+            <input id="dashboard-search-input" type="search" placeholder="Search contracts, invoices, reports" autocomplete="off">
+          </form>
+          <button class="account-selector" type="button" data-prototype-message="Account selection is not available in this static prototype.">
+            <span>All accounts | EUR</span>
+            <img class="dashboard-icon" data-theme-asset="account-chevron" src="./assets/dashboard/light/account-chevron.svg" alt="">
+          </button>
         </div>
+      </header>
+      <main class="dashboard-content" id="main-content" tabindex="-1" aria-labelledby="main-heading">
+        <div class="dashboard-welcome">
+          <div>
+            <h1 id="main-heading" tabindex="-1">Good morning, Tina.</h1>
+            <p>Your leasing overview across all selected accounts.</p>
+          </div>
+          <button class="dashboard-secondary-button" type="button" id="dashboard-refresh">
+            <img class="dashboard-icon" data-theme-asset="refresh" src="./assets/dashboard/light/refresh.svg" alt="">
+            <span>Refresh</span>
+          </button>
+        </div>
+
+        <section class="portfolio-section" aria-labelledby="portfolio-heading">
+          <h2 id="portfolio-heading">Your portfolio</h2>
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <div class="kpi-card-heading"><div><h3>Active contracts</h3><p>All active agreements</p></div><img class="dashboard-icon kpi-link-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt=""></div>
+              <p class="kpi-value">184</p>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-card-heading"><div><h3>Maturing contracts</h3><p>Meturing in the next 140 days</p></div><img class="dashboard-icon kpi-link-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt=""></div>
+              <p class="kpi-value">16</p>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-card-heading"><div><h3>Expired contracts</h3><p>Past maturity with active assets</p></div><img class="dashboard-icon kpi-link-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt=""></div>
+              <p class="kpi-value">7</p>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-card-heading"><div><h3>Past due</h3><p>Outstanding due invoices</p></div><img class="dashboard-icon kpi-link-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt=""></div>
+              <p class="kpi-value kpi-currency">USD 42,680.00</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="workspace-section" aria-labelledby="workspace-heading">
+          <div class="section-heading-row">
+            <h2 id="workspace-heading">Your workspace</h2>
+            <button class="dashboard-primary-button" type="button" data-prototype-message="Widget management is not available in this static prototype.">Manage widgets</button>
+          </div>
+          <div class="workspace-grid">
+            <section class="workspace-card lease-card" aria-labelledby="lease-heading">
+              <div class="widget-heading">
+                <h3 id="lease-heading">Upcoming End of Lease</h3>
+                <img class="dashboard-icon kpi-link-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt="">
+              </div>
+              <p class="widget-summary" id="lease-summary">Ordered by most recent | Showing 5 of 184 agreements</p>
+              <div class="table-scroll">
+                <table class="dashboard-table lease-table">
+                  <caption class="sr-only">Upcoming contract end-of-lease details</caption>
+                  <colgroup><col><col><col><col></colgroup>
+                  <thead><tr><th scope="col">Contract</th><th scope="col">Status</th><th scope="col">Maturity</th><th scope="col">Actions</th></tr></thead>
+                  <tbody id="lease-rows">
+                    <tr data-search-text="123456789101112131415u01 hpe test company name for end user company name srl expiring soon nov 25 2026">
+                      <td data-label="Contract"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">123456789101112131415U01</button><span>HPE Test Company Name for End User Company Name Srl</span></td>
+                      <td data-label="Status"><span class="contract-status">Expiring soon<img class="dashboard-icon status-icon" data-theme-asset="status-warning" src="./assets/dashboard/light/status-warning.svg" alt=""></span></td>
+                      <td data-label="Maturity"><time datetime="2026-11-25">Nov 25, 2026</time></td>
+                      <td data-label="Actions"><button class="row-action" type="button" aria-label="More options for contract 123456789101112131415U01" data-prototype-message="Contract actions are not available in this static prototype."><img class="dashboard-icon" data-theme-asset="more" src="./assets/dashboard/light/more.svg" alt=""></button></td>
+                    </tr>
+                    <tr data-search-text="123456789101112131415u01r1 abc test test test cc compnay test for everyone ltd expiring soon nov 25 2026">
+                      <td data-label="Contract"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">123456789101112131415U01R1</button><span>ABC Test Test Test CC Compnay Test For Everyone Ltd</span></td>
+                      <td data-label="Status"><span class="contract-status">Expiring soon<img class="dashboard-icon status-icon" data-theme-asset="status-warning" src="./assets/dashboard/light/status-warning.svg" alt=""></span></td>
+                      <td data-label="Maturity"><time datetime="2026-11-25">Nov 25, 2026</time></td>
+                      <td data-label="Actions"><button class="row-action" type="button" aria-label="More options for contract 123456789101112131415U01R1" data-prototype-message="Contract actions are not available in this static prototype."><img class="dashboard-icon" data-theme-asset="more" src="./assets/dashboard/light/more.svg" alt=""></button></td>
+                    </tr>
+                    <tr data-search-text="123456789101112131415u04abc hpe test company name for end user compnay name srl expiring soon nov 25 2026">
+                      <td data-label="Contract"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">123456789101112131415U04ABC</button><span>HPE Test Company Name for End User Compnay Name Srl</span></td>
+                      <td data-label="Status"><span class="contract-status">Expiring soon<img class="dashboard-icon status-icon" data-theme-asset="status-warning" src="./assets/dashboard/light/status-warning.svg" alt=""></span></td>
+                      <td data-label="Maturity"><time datetime="2026-11-25">Nov 25, 2026</time></td>
+                      <td data-label="Actions"><button class="row-action" type="button" aria-label="More options for contract 123456789101112131415U04ABC" data-prototype-message="Contract actions are not available in this static prototype."><img class="dashboard-icon" data-theme-asset="more" src="./assets/dashboard/light/more.svg" alt=""></button></td>
+                    </tr>
+                    <tr data-search-text="123456789101112131415u01 hpe test company name for end user company name srl expired oct 15 2026">
+                      <td data-label="Contract"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">123456789101112131415U01</button><span>HPE Test Company Name for End User Company Name Srl</span></td>
+                      <td data-label="Status"><span class="contract-status">Expired<img class="dashboard-icon status-icon" data-theme-asset="status-critical" src="./assets/dashboard/light/status-critical.svg" alt=""></span></td>
+                      <td data-label="Maturity"><time datetime="2026-10-15">Oct 15, 2026</time></td>
+                      <td data-label="Actions"><button class="row-action" type="button" aria-label="More options for contract 123456789101112131415U01" data-prototype-message="Contract actions are not available in this static prototype."><img class="dashboard-icon" data-theme-asset="more" src="./assets/dashboard/light/more.svg" alt=""></button></td>
+                    </tr>
+                    <tr data-search-text="123456789101112131415u01 hpe test company name for end user company name srl expired oct 15 2026">
+                      <td data-label="Contract"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">123456789101112131415U01</button><span>HPE Test Company Name for End User Company Name Srl</span></td>
+                      <td data-label="Status"><span class="contract-status">Expired<img class="dashboard-icon status-icon" data-theme-asset="status-critical" src="./assets/dashboard/light/status-critical.svg" alt=""></span></td>
+                      <td data-label="Maturity"><time datetime="2026-10-15">Oct 15, 2026</time></td>
+                      <td data-label="Actions"><button class="row-action" type="button" aria-label="More options for contract 123456789101112131415U01" data-prototype-message="Contract actions are not available in this static prototype."><img class="dashboard-icon" data-theme-asset="more" src="./assets/dashboard/light/more.svg" alt=""></button></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="workspace-card invoicing-card" aria-labelledby="invoicing-heading">
+              <div class="widget-heading">
+                <h3 id="invoicing-heading">Invoicing</h3>
+                <img class="dashboard-icon kpi-link-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt="">
+              </div>
+              <form class="invoice-search" id="invoice-search-form" role="search">
+                <label class="sr-only" for="invoice-search">Search invoices</label>
+                <input id="invoice-search" type="search" placeholder="Search invoices" autocomplete="off">
+                <img class="dashboard-icon" data-theme-asset="invoice-search" src="./assets/dashboard/light/search.svg" alt="">
+              </form>
+              <div class="table-scroll">
+                <table class="dashboard-table invoice-table">
+                  <caption class="sr-only">Latest due invoices</caption>
+                  <colgroup><col><col><col><col><col></colgroup>
+                  <thead><tr><th scope="col">Invoice</th><th scope="col">Status</th><th scope="col">Due date</th><th scope="col">Amount</th><th scope="col">Actions</th></tr></thead>
+                  <tbody id="invoice-rows">
+                    <tr data-search-text="inv-261005 ct-2026-0184 past due due oct 08 2026 usd 12340">
+                      <td data-label="Invoice"><button class="table-link" type="button" data-prototype-message="Invoice details are not available in this static prototype.">INV-261005</button><span>Contract CT-2026-0184</span></td>
+                      <td data-label="Status"><span class="invoice-status">Past due<img class="dashboard-icon status-icon" data-theme-asset="status-warning" src="./assets/dashboard/light/status-warning.svg" alt=""></span></td>
+                      <td data-label="Due date"><time datetime="2026-10-08">Due Oct 08, 2026</time></td>
+                      <td data-label="Amount">USD 12,340.00</td>
+                      <td data-label="Actions"><button class="row-action" type="button" aria-label="Download invoice INV-261005" data-prototype-message="Invoice downloads are not available in this static prototype."><img class="dashboard-icon" data-theme-asset="download" src="./assets/dashboard/light/download.svg" alt=""></button></td>
+                    </tr>
+                    <tr data-search-text="inv-261003 ct-2026-0156 past due due oct 10 2026 usd 18780">
+                      <td data-label="Invoice"><button class="table-link" type="button" data-prototype-message="Invoice details are not available in this static prototype.">INV-261003</button><span>Contract CT-2026-0156</span></td>
+                      <td data-label="Status"><span class="invoice-status">Past due<img class="dashboard-icon status-icon" data-theme-asset="status-warning" src="./assets/dashboard/light/status-warning.svg" alt=""></span></td>
+                      <td data-label="Due date"><time datetime="2026-10-10">Due Oct 10, 2026</time></td>
+                      <td data-label="Amount">USD 18,780.00</td>
+                      <td data-label="Actions"><button class="row-action" type="button" aria-label="Download invoice INV-261003" data-prototype-message="Invoice downloads are not available in this static prototype."><img class="dashboard-icon" data-theme-asset="download" src="./assets/dashboard/light/download.svg" alt=""></button></td>
+                    </tr>
+                    <tr data-search-text="inv-261012 ct-2026-0185 new due oct 15 2026 usd 5000">
+                      <td data-label="Invoice"><button class="table-link" type="button" data-prototype-message="Invoice details are not available in this static prototype.">INV-261012</button><span>Contract CT-2026-0185</span></td>
+                      <td data-label="Status"><span class="invoice-status">New<img class="dashboard-icon status-icon" data-theme-asset="status-info" src="./assets/dashboard/light/status-info.svg" alt=""></span></td>
+                      <td data-label="Due date"><time datetime="2026-10-15">Due Oct 15, 2026</time></td>
+                      <td data-label="Amount">USD 5,000.00</td>
+                      <td data-label="Actions"><button class="row-action" type="button" aria-label="Download invoice INV-261012" data-prototype-message="Invoice downloads are not available in this static prototype."><img class="dashboard-icon" data-theme-asset="download" src="./assets/dashboard/light/download.svg" alt=""></button></td>
+                    </tr>
+                    <tr data-search-text="inv-261014 ct-2026-0168 new due oct 20 2026 usd 3500">
+                      <td data-label="Invoice"><button class="table-link" type="button" data-prototype-message="Invoice details are not available in this static prototype.">INV-261014</button><span>Contract CT-2026-0168</span></td>
+                      <td data-label="Status"><span class="invoice-status">New<img class="dashboard-icon status-icon" data-theme-asset="status-info" src="./assets/dashboard/light/status-info.svg" alt=""></span></td>
+                      <td data-label="Due date"><time datetime="2026-10-20">Due Oct 20, 2026</time></td>
+                      <td data-label="Amount">USD 3,500.00</td>
+                      <td data-label="Actions"><button class="row-action" type="button" aria-label="Download invoice INV-261014" data-prototype-message="Invoice downloads are not available in this static prototype."><img class="dashboard-icon" data-theme-asset="download" src="./assets/dashboard/light/download.svg" alt=""></button></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="workspace-card reporting-card" aria-labelledby="reporting-heading">
+          <div class="widget-heading">
+            <h3 id="reporting-heading">Reporting</h3>
+            <button class="report-link" type="button" data-prototype-message="Reports are not available in this static prototype.">View all</button>
+          </div>
+          <ul class="report-list">
+            <li><button type="button" data-prototype-message="Customer Contract Report is not available in this static prototype.">Customer Contract Report</button><span>View and run</span></li>
+            <li><button type="button" data-prototype-message="Asset Detail Report is not available in this static prototype.">Asset Detail Report</button><span>View and run</span></li>
+            <li><button type="button" data-prototype-message="Invoice History Report is not available in this static prototype.">Invoice History Report</button><span>View and run</span></li>
+          </ul>
+          <p class="report-note">Reports run in the context of your selected accounts.</p>
+        </section>
       </main>
     </div>
 
-    <aside class="side-panel" id="side-panel" aria-labelledby="panel-title">
-      <div class="panel-header"><div class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-spark"/></svg><h2 id="panel-title">Side panel</h2></div><button class="icon-button compact" id="panel-close" type="button" aria-label="Close side panel"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
-      <div class="panel-content"><p class="eyebrow">Optional workspace</p><h3>Ready for your content</h3><p>This panel can hold contextual tools, details, or assistance for your prototype.</p></div>
+    <aside class="side-panel" id="side-panel" aria-labelledby="panel-title" hidden>
+      <div class="panel-header"><div class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-spark"/></svg><h2 id="panel-title">Notifications</h2></div><button class="icon-button compact" id="panel-close" type="button" aria-label="Close notifications"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
+      <div class="panel-content"><p class="eyebrow">Notifications</p><h3>You're all caught up</h3><p>There are no new notifications in this static prototype.</p></div>
     </aside>
   </div>
   <p id="search-status" class="sr-only" role="status"></p>
+  <p id="dashboard-status" class="sr-only" role="status"></p>
 </body>
 </html>

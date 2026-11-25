@@ -30,6 +30,8 @@ after(async () => {
 async function openShell(page) {
   await page.getByRole('button', { name: 'Sign in' }).click();
   assert.equal(await page.locator('#shell').isVisible(), true);
+  assert.equal(await page.locator('#main-heading').isVisible(), true);
+  assert.ok(await page.locator('.app-frame').evaluate(frame => frame.getBoundingClientRect().width > 0));
 }
 
 test('Figma login is the initial screen and matches the desktop frame geometry', async () => {
@@ -90,7 +92,7 @@ test('Figma login is the initial screen and matches the desktop frame geometry',
   assert.deepEqual({ width: result.logo.width, height: result.logo.height, source: result.logo.source }, { width: 105, height: 30, source: '/assets/hpe-logo.svg' });
   assert.deepEqual(result.photo.box, { x: 48, y: 143, width: 744, height: 688 });
   assert.deepEqual({ width: result.photo.width, height: result.photo.height, source: result.photo.source }, { width: 816, height: 480, source: '/assets/hpefs-login-photo.png' });
-  assert.deepEqual(result.video, { paused: false, muted: true, loop: true, playsInline: true, autoplay: true, width: 744, height: 688, source: '/assets/hpefs-login-video.mp4' });
+  assert.deepEqual(result.video, { paused: false, muted: true, loop: false, playsInline: true, autoplay: true, width: 744, height: 688, source: '/assets/hpefs-login-video.mp4' });
   assert.deepEqual(result.main, { x: 48, y: 102, width: 1344, height: 770 });
   assert.deepEqual(result.gateway, { x: 840, y: 102, width: 552, height: 770 });
   assert.deepEqual(result.loginActions, { x: 916, y: 353, width: 400, height: 268 });
@@ -128,6 +130,15 @@ test('Figma login is the initial screen and matches the desktop frame geometry',
   });
   assert.ok(compactDesktop.visual.y >= compactDesktop.header.y + compactDesktop.header.height);
   assert.ok(compactDesktop.visual.y + compactDesktop.visual.height <= compactDesktop.footer.y);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const centeredDesktop = await page.evaluate(() => {
+    const box = selector => {
+      const { x, width } = document.querySelector(selector).getBoundingClientRect();
+      return { x, width };
+    };
+    return { header: box('.login-header'), main: box('.login-main') };
+  });
+  assert.deepEqual(centeredDesktop, { header: { x: 192, width: 1536 }, main: { x: 192, width: 1536 } });
   await page.close();
 });
 
@@ -141,7 +152,7 @@ test('sign-in is a static transition and the active rail badge is gray and acces
   assert.equal(await page.locator('#login-view').isHidden(), true);
   assert.equal(await page.locator('#shell').isVisible(), true);
   assert.equal(await page.locator('#login-video').evaluate(video => video.paused), true);
-  assert.equal(await page.title(), 'Prototype workspace | HPE Financial Services Portal');
+  assert.equal(await page.title(), 'Dashboard | HPE Financial Services Portal');
   assert.equal(await page.locator('.skip-link').getAttribute('href'), '#main-content');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'main-heading');
   const titleStyles = await page.evaluate(() => [...document.querySelectorAll('#shell h1, #shell h2, #shell h3, #shell .brand, #shell .eyebrow, #shell .nav-label, .login-tagline')].map(element => ({
@@ -149,7 +160,7 @@ test('sign-in is a static transition and the active rail badge is gray and acces
     weight: getComputedStyle(element).fontWeight,
   })));
   assert.ok(titleStyles.every(style => style.family.startsWith('"HPE Graphik", Arial, sans-serif') && style.weight === '500'));
-  const active = page.getByRole('button', { name: 'Overview, 2 notifications' });
+  const active = page.getByRole('button', { name: 'Contracts and documents, 2 notifications' });
   const activeStyle = await active.evaluate(button => ({
     background: getComputedStyle(button).backgroundColor,
     shadow: getComputedStyle(button).boxShadow,
@@ -161,14 +172,19 @@ test('sign-in is a static transition and the active rail badge is gray and acces
       return { x: x - buttonBox.x, y: y - buttonBox.y, width, height };
     })(),
   }));
-  assert.equal(activeStyle.background, 'rgb(229, 229, 229)');
-  assert.equal(activeStyle.shadow, 'none');
+  assert.equal(activeStyle.background, 'rgba(0, 0, 0, 0.04)');
+  assert.match(activeStyle.shadow, /2px.*inset/);
   assert.equal(activeStyle.badge, '2');
   assert.equal(activeStyle.badgeHiddenFromAT, 'true');
-  assert.deepEqual(activeStyle.badgeBox, { x: 29, y: -3, width: 20, height: 20 });
+  assert.deepEqual(activeStyle.badgeBox, { x: 28, y: -2, width: 18, height: 18 });
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-section="overview"]')).backgroundColor === 'rgb(58, 64, 69)');
-  assert.equal(await active.evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(58, 64, 69)');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-section="workspace"]')).backgroundColor === 'rgba(255, 255, 255, 0.06)');
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-theme-asset]')].every(image => image.complete && image.naturalWidth > 0));
+  assert.equal(await active.evaluate(button => getComputedStyle(button).backgroundColor), 'rgba(255, 255, 255, 0.06)');
+  assert.equal(await page.locator('#theme-toggle').getAttribute('aria-pressed'), 'true');
+  assert.match(await page.locator('[data-theme-asset="logo"]').getAttribute('src'), /assets\/dashboard\/dark\/hpe-logo\.svg$/);
+  assert.match(await page.locator('#lease-rows [data-theme-asset="more"]').first().getAttribute('src'), /assets\/dashboard\/dark\/download\.svg$/);
+  assert.match(await page.locator('#invoice-rows [data-theme-asset="download"]').first().getAttribute('src'), /assets\/dashboard\/dark\/kpi-icon-secondary\.svg$/);
   await page.close();
 });
 
@@ -176,25 +192,39 @@ test('shell controls update visibility, focus and filtering', async () => {
   const page = await browser.newPage();
   await page.goto(url);
   await openShell(page);
-  await page.getByRole('button', { name: 'Close navigation panel' }).click();
+  await page.getByRole('button', { name: 'Open navigation panel' }).click();
+  assert.equal(await page.locator('#local-nav').isVisible(), true);
+  await page.locator('#nav-toggle').click();
   assert.equal(await page.locator('#local-nav').isHidden(), true);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'nav-toggle');
-  await page.getByRole('button', { name: 'Workspace', exact: true }).click();
-  assert.equal(await page.getByRole('heading', { name: 'Workspace' }).isVisible(), true);
-  await page.getByRole('searchbox').fill('items');
+  await page.locator('[data-section="workspace"]').click();
+  assert.equal(await page.getByRole('heading', { name: 'Workspace', exact: true }).isVisible(), true);
+  await page.locator('#search').fill('items');
   assert.equal(await page.getByRole('link', { name: 'Items', exact: true }).isVisible(), true);
   assert.equal(await page.getByRole('link', { name: 'Projects' }).count(), 0);
+  await page.locator('#dashboard-search-input').fill('expired');
+  assert.equal(await page.locator('#lease-rows tr:visible').count(), 2);
+  assert.equal(await page.locator('#invoice-rows tr:visible').count(), 0);
+  assert.equal(await page.locator('#dashboard-status').textContent(), '2 dashboard results found.');
+  await page.locator('#dashboard-search-input').fill('');
+  assert.equal(await page.locator('#lease-rows tr:visible').count(), 5);
+  await page.locator('#invoice-search').fill('INV-261003');
+  assert.equal(await page.locator('#invoice-rows tr:visible').count(), 1);
+  await page.locator('#invoice-search').fill('');
+  assert.equal(await page.locator('#invoice-rows tr:visible').count(), 4);
+  await page.locator('#panel-open').click();
+  assert.equal(await page.locator('#side-panel').isVisible(), true);
   await page.locator('#panel-close').click();
   assert.equal(await page.locator('#side-panel').isHidden(), true);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'panel-open');
-  await page.getByRole('button', { name: 'Open side panel' }).click();
+  await page.getByRole('button', { name: 'Open notifications' }).click();
   assert.equal(await page.locator('#side-panel').isVisible(), true);
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
   await page.close();
 });
 
-test('login video can be paused and reduced motion keeps the static poster', async () => {
+test('login video has no control, stops after five seconds and respects reduced motion', async () => {
   const rangeResponse = await fetch(`${url}/assets/hpefs-login-video.mp4`, { headers: { Range: 'bytes=0-1023' } });
   assert.equal(rangeResponse.status, 206);
   assert.match(rangeResponse.headers.get('content-range'), /^bytes 0-1023\/\d+$/);
@@ -204,25 +234,13 @@ test('login video can be paused and reduced motion keeps the static poster', asy
   await page.goto(url);
   assert.equal(await page.evaluate(() => document.activeElement === document.body), true);
   await page.waitForFunction(() => !document.querySelector('#login-video').paused, null, { timeout: 10000 });
-  await page.waitForFunction(() => !document.querySelector('#video-toggle').hidden, null, { timeout: 10000 });
-  assert.equal(await page.getByRole('button', { name: 'Pause background video' }).isVisible(), true);
+  assert.equal(await page.locator('#video-toggle').count(), 0);
+  assert.equal(await page.locator('#login-video').evaluate(video => video.loop), false);
+  await page.waitForFunction(() => document.querySelector('#login-video').paused, null, { timeout: 8000 });
+  assert.equal(await page.locator('#login-video').evaluate(video => video.hidden), true);
+  assert.equal(await page.locator('.login-photo').isVisible(), true);
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement.classList.contains('skip-link')), true);
-  await page.keyboard.press('Tab');
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'video-toggle');
-  const focusStyle = await page.locator('#video-toggle').evaluate(button => {
-    const style = getComputedStyle(button);
-    return { outlineColor: style.outlineColor, outlineWidth: style.outlineWidth, boxShadow: style.boxShadow };
-  });
-  assert.equal(focusStyle.outlineColor, 'rgb(0, 229, 196)');
-  assert.equal(focusStyle.outlineWidth, '3px');
-  assert.match(focusStyle.boxShadow, /rgb\(29, 31, 39\)/);
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(() => document.querySelector('#login-video').paused);
-  await page.waitForFunction(() => document.querySelector('#video-toggle-label').textContent === 'Play background video');
-  assert.equal(await page.getByRole('button', { name: 'Play background video' }).isVisible(), true);
-  await page.getByRole('button', { name: 'Play background video' }).click();
-  await page.waitForFunction(() => !document.querySelector('#login-video').paused);
   await page.close();
 
   const reducedContext = await browser.newContext({ reducedMotion: 'reduce' });
@@ -233,9 +251,9 @@ test('login video can be paused and reduced motion keeps the static poster', asy
     autoplay: document.querySelector('#login-video').autoplay,
     videoDisplay: getComputedStyle(document.querySelector('#login-video')).display,
     posterDisplay: getComputedStyle(document.querySelector('.login-photo')).display,
-    toggleHidden: document.querySelector('#video-toggle').hidden,
+    controlCount: document.querySelectorAll('#video-toggle').length,
   }));
-  assert.deepEqual(reducedState, { paused: true, autoplay: false, videoDisplay: 'none', posterDisplay: 'block', toggleHidden: true });
+  assert.deepEqual(reducedState, { paused: true, autoplay: false, videoDisplay: 'none', posterDisplay: 'block', controlCount: 0 });
   await reducedPage.locator('.login-photo').evaluate(image => image.decode());
   await reducedPage.emulateMedia({ reducedMotion: 'no-preference' });
   await reducedPage.waitForFunction(() => !document.querySelector('#login-video').paused, null, { timeout: 10000 });
@@ -253,6 +271,7 @@ test('skip link and panel controls work from the keyboard', async () => {
   assert.equal(await page.evaluate(() => document.activeElement.id), 'login-main');
   await page.getByRole('button', { name: 'Sign in' }).click();
   assert.equal(await page.evaluate(() => document.activeElement.id), 'main-heading');
+  await page.locator('#panel-open').click();
   await page.locator('#panel-close').focus();
   await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'panel-open');
