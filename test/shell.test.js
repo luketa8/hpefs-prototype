@@ -52,6 +52,12 @@ test('Figma login is the initial screen and matches the desktop frame geometry',
       photo: { box: box('.login-visual'), width: photo.naturalWidth, height: photo.naturalHeight, source: new URL(photo.src).pathname },
       main: box('.login-main'),
       gateway: box('.login-gateway'),
+      loginActions: box('.login-actions'),
+      gatewayTitle: box('#login-gateway-title'),
+      continueText: box('.login-actions > p'),
+      primaryAction: box('#sign-in'),
+      secondaryActions: box('.login-secondary-actions'),
+      helpLink: box('.login-help'),
       footer: box('.login-footer'),
       titleFont: getComputedStyle(document.querySelector('#login-heading')).fontFamily,
       titleWeight: getComputedStyle(document.querySelector('#login-heading')).fontWeight,
@@ -64,6 +70,15 @@ test('Figma login is the initial screen and matches the desktop frame geometry',
   assert.deepEqual({ width: result.photo.width, height: result.photo.height, source: result.photo.source }, { width: 816, height: 480, source: '/assets/hpefs-login-photo.png' });
   assert.deepEqual(result.main, { x: 48, y: 102, width: 1344, height: 770 });
   assert.deepEqual(result.gateway, { x: 840, y: 102, width: 552, height: 770 });
+  assert.deepEqual(result.loginActions, { x: 916, y: 353, width: 400, height: 268 });
+  assert.deepEqual(result.gatewayTitle, { x: 916, y: 353, width: 400, height: 40 });
+  assert.deepEqual(result.continueText, { x: 916, y: 417, width: 400, height: 24 });
+  assert.deepEqual(result.primaryAction, { x: 916, y: 465, width: 400, height: 48 });
+  assert.deepEqual(result.secondaryActions, { x: 916, y: 529, width: 400, height: 48 });
+  assert.equal(Math.round(result.helpLink.x), 1078);
+  assert.equal(result.helpLink.y, 601);
+  assert.equal(Math.round(result.helpLink.width), 76);
+  assert.equal(result.helpLink.height, 20);
   assert.deepEqual(result.footer, { x: 48, y: 896, width: 1344, height: 48 });
   assert.match(result.titleFont, /"HPE Graphik", Arial, sans-serif/);
   assert.equal(result.titleWeight, '500');
@@ -103,11 +118,17 @@ test('sign-in is a static transition and the active rail badge is gray and acces
     shadow: getComputedStyle(button).boxShadow,
     badge: button.querySelector('.nav-badge')?.textContent,
     badgeHiddenFromAT: button.querySelector('.nav-badge')?.getAttribute('aria-hidden'),
+    badgeBox: (() => {
+      const { x, y, width, height } = button.querySelector('.nav-badge').getBoundingClientRect();
+      const buttonBox = button.getBoundingClientRect();
+      return { x: x - buttonBox.x, y: y - buttonBox.y, width, height };
+    })(),
   }));
   assert.equal(activeStyle.background, 'rgb(229, 229, 229)');
   assert.equal(activeStyle.shadow, 'none');
   assert.equal(activeStyle.badge, '2');
   assert.equal(activeStyle.badgeHiddenFromAT, 'true');
+  assert.deepEqual(activeStyle.badgeBox, { x: 29, y: -3, width: 20, height: 20 });
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
   await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-section="overview"]')).backgroundColor === 'rgb(58, 64, 69)');
   assert.equal(await active.evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(58, 64, 69)');

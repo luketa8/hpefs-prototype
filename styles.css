@@ -72,7 +72,7 @@ a { color: inherit; }
 .icon-button { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: var(--radius-control); background: transparent; transition: background-color var(--motion), color var(--motion); }
 .icon-button:hover { background: var(--surface-hover); }
 .icon-button.is-active { background: var(--surface-selected); }
-.nav-badge { position: absolute; z-index: 1; top: -5px; right: -5px; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #292d3a; color: #fff; font-size: 12px; font-weight: 500; line-height: 1; }
+.nav-badge { position: absolute; z-index: 1; top: -3px; right: -5px; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #292d3a; color: #fff; font-size: 12px; font-weight: 500; line-height: 1; }
 .compact { width: 40px; height: 40px; }
 .local-nav { grid-column: 2; min-width: 0; padding: 16px; background: var(--surface-canvas); }
 .local-header, .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -120,13 +120,13 @@ h1, h2, h3 { font-weight: 500; }
 .login-header { min-width: 0; }
 .login-brand { display: flex; align-items: flex-end; gap: 20px; height: 30px; }
 .login-brand img { display: block; flex: none; width: 105px; height: 30px; }
-.login-brand-name { margin: 0; color: #fff; font-size: 30px; font-weight: 400; letter-spacing: -1.25px; line-height: 30px; white-space: nowrap; }
+.login-brand-name { margin: 0; color: #fff; font-size: 30px; font-weight: 400; letter-spacing: -1.25px; line-height: 30px; transform: translateY(5px); white-space: nowrap; }
 .login-main { display: grid; grid-template-columns: minmax(0, 744fr) minmax(0, 552fr); gap: 48px; min-height: 0; padding: 0; }
 .login-marketing { display: flex; justify-content: center; min-width: 0; }
 .login-visual { position: relative; align-self: center; width: 100%; max-width: 744px; aspect-ratio: 744 / 688; overflow: hidden; border-radius: 16px; }
 .login-photo, .login-gradient { position: absolute; inset: 0; width: 100%; height: 100%; }
 .login-photo { object-fit: cover; object-position: center; }
-.login-gradient { background: linear-gradient(180deg, rgb(29 31 39 / 0%) 20%, rgb(29 31 39 / 62%) 52%, #1d1f27 100%); }
+.login-gradient { background: linear-gradient(180deg, rgb(29 31 39 / 0%) 0%, rgb(29 31 39 / 4%) 25%, rgb(29 31 39 / 74%) 40%, rgb(29 31 39 / 94%) 52%, #1d1f27 100%); }
 .login-copy { position: absolute; inset: 48px; display: flex; flex-direction: column; justify-content: flex-end; }
 .login-copy h1 { max-width: 648px; margin: 0; color: #fff; font-size: 42px; font-weight: 500; letter-spacing: 0; line-height: 48px; }
 .login-copy h1 span { display: block; }
@@ -135,7 +135,7 @@ h1, h2, h3 { font-weight: 500; }
 .login-gateway { display: flex; align-items: center; justify-content: center; min-width: 0; }
 .login-actions { display: flex; flex-direction: column; gap: 24px; width: min(400px, 100%); }
 .login-actions h2 { margin: 0; color: #fff; font-size: 32px; font-weight: 500; line-height: 40px; }
-.login-actions > p:not(.login-notice) { margin: -16px 0 0; color: #e6e8e9; font-size: 16px; line-height: 24px; }
+.login-actions > p:not(.login-notice) { margin: 0; color: #e6e8e9; font-size: 16px; line-height: 24px; }
 .login-action-group { display: flex; flex-direction: column; gap: 16px; }
 .login-primary, .login-secondary { min-height: 48px; padding: 9px 24px; border: 1px solid transparent; border-radius: 999px; font-size: 18px; font-weight: 500; line-height: 28px; transition: background-color var(--motion), color var(--motion), border-color var(--motion); }
 .login-primary { width: 100%; background: #f7f7f7; color: #292d3a; }
@@ -143,14 +143,14 @@ h1, h2, h3 { font-weight: 500; }
 .login-secondary-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .login-secondary { background: rgb(255 255 255 / 8%); color: #fff; }
 .login-secondary:hover { background: rgb(255 255 255 / 16%); }
-.login-secondary-actions .login-secondary:last-child { background: transparent; border-color: rgb(255 255 255 / 48%); }
+.login-secondary-actions .login-secondary:last-child { background: transparent; }
 .login-secondary-actions .login-secondary:last-child:hover { background: rgb(255 255 255 / 8%); }
-.login-help { align-self: flex-start; margin-top: -8px; color: #05cc93; font-size: 14px; font-weight: 500; line-height: 20px; text-decoration: underline; text-underline-offset: 3px; }
+.login-help { align-self: center; margin-top: 0; color: #05cc93; font-size: 14px; font-weight: 500; line-height: 20px; text-decoration: underline; text-underline-offset: 3px; }
 .login-notice { margin: -8px 0 0; color: #e6e8e9; font-size: 14px; line-height: 20px; }
 .login-footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-width: 0; color: #e6e8e9; font-size: 12px; line-height: 16px; }
 .login-footer p { flex: none; margin: 0; }
 .login-footer nav { min-width: 0; }
-.login-footer ul { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 20px; margin: 0; padding: 0; list-style: none; }
+.login-footer ul { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }
 .login-footer a { color: inherit; text-decoration: none; }
 .login-footer a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .login-view :focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 5px #005acb; }
@@ -195,7 +195,7 @@ h1, h2, h3 { font-weight: 500; }
   .login-description { margin-top: 12px; font-size: 14px; line-height: 20px; }
   .login-actions { width: 100%; gap: 20px; }
   .login-actions h2 { font-size: 28px; line-height: 36px; }
-  .login-actions > p:not(.login-notice) { margin-top: -12px; }
+  .login-actions > p:not(.login-notice) { margin-top: 0; }
   .login-footer { flex-direction: column; gap: 12px; }
   .login-footer ul { justify-content: flex-start; gap: 8px 16px; }
 }
