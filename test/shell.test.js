@@ -27,9 +27,97 @@ after(async () => {
   server?.kill();
 });
 
+async function openShell(page) {
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  assert.equal(await page.locator('#shell').isVisible(), true);
+}
+
+test('Figma login is the initial screen and matches the desktop frame geometry', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  await page.goto(url);
+  assert.equal(await page.title(), 'HPE Financial Services Portal');
+  assert.equal(await page.locator('#login-view').isVisible(), true);
+  assert.equal(await page.locator('#shell').isHidden(), true);
+  await page.locator('.login-photo').evaluate(image => image.decode());
+  const result = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const box = selector => {
+      const { x, y, width, height } = document.querySelector(selector).getBoundingClientRect();
+      return { x, y, width, height };
+    };
+    const logo = document.querySelector('.login-brand img');
+    const photo = document.querySelector('.login-photo');
+    return {
+      logo: { box: box('.login-brand img'), width: logo.naturalWidth, height: logo.naturalHeight, source: new URL(logo.src).pathname },
+      photo: { box: box('.login-visual'), width: photo.naturalWidth, height: photo.naturalHeight, source: new URL(photo.src).pathname },
+      main: box('.login-main'),
+      gateway: box('.login-gateway'),
+      footer: box('.login-footer'),
+      titleFont: getComputedStyle(document.querySelector('#login-heading')).fontFamily,
+      titleWeight: getComputedStyle(document.querySelector('#login-heading')).fontWeight,
+      gatewayTitleWeight: getComputedStyle(document.querySelector('#login-gateway-title')).fontWeight,
+    };
+  });
+  assert.deepEqual(result.logo.box, { x: 48, y: 48, width: 105, height: 30 });
+  assert.deepEqual({ width: result.logo.width, height: result.logo.height, source: result.logo.source }, { width: 105, height: 30, source: '/assets/hpe-logo.svg' });
+  assert.deepEqual(result.photo.box, { x: 48, y: 143, width: 744, height: 688 });
+  assert.deepEqual({ width: result.photo.width, height: result.photo.height, source: result.photo.source }, { width: 816, height: 480, source: '/assets/hpefs-login-photo.png' });
+  assert.deepEqual(result.main, { x: 48, y: 102, width: 1344, height: 770 });
+  assert.deepEqual(result.gateway, { x: 840, y: 102, width: 552, height: 770 });
+  assert.deepEqual(result.footer, { x: 48, y: 896, width: 1344, height: 48 });
+  assert.match(result.titleFont, /"HPE Graphik", Arial, sans-serif/);
+  assert.equal(result.titleWeight, '500');
+  assert.equal(result.gatewayTitleWeight, '500');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const compactDesktop = await page.evaluate(() => {
+    const box = selector => {
+      const { x, y, width, height } = document.querySelector(selector).getBoundingClientRect();
+      return { x, y, width, height };
+    };
+    return { visual: box('.login-visual'), header: box('.login-header'), footer: box('.login-footer') };
+  });
+  assert.ok(compactDesktop.visual.y >= compactDesktop.header.y + compactDesktop.header.height);
+  assert.ok(compactDesktop.visual.y + compactDesktop.visual.height <= compactDesktop.footer.y);
+  await page.close();
+});
+
+test('sign-in is a static transition and the active rail badge is gray and accessible', async () => {
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.getByRole('button', { name: 'Register' }).click();
+  assert.equal(await page.locator('#login-notice').textContent(), 'Registration is not available in this static prototype.');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  assert.equal(await page.locator('#login-view').isHidden(), true);
+  assert.equal(await page.locator('#shell').isVisible(), true);
+  assert.equal(await page.title(), 'Prototype workspace | HPE Financial Services Portal');
+  assert.equal(await page.locator('.skip-link').getAttribute('href'), '#main-content');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'main-heading');
+  const titleStyles = await page.evaluate(() => [...document.querySelectorAll('h1, h2, h3, .brand, .eyebrow, .nav-label, .login-tagline')].map(element => ({
+    family: getComputedStyle(element).fontFamily,
+    weight: getComputedStyle(element).fontWeight,
+  })));
+  assert.ok(titleStyles.every(style => style.family.startsWith('"HPE Graphik", Arial, sans-serif') && style.weight === '500'));
+  const active = page.getByRole('button', { name: 'Overview, 2 notifications' });
+  const activeStyle = await active.evaluate(button => ({
+    background: getComputedStyle(button).backgroundColor,
+    shadow: getComputedStyle(button).boxShadow,
+    badge: button.querySelector('.nav-badge')?.textContent,
+    badgeHiddenFromAT: button.querySelector('.nav-badge')?.getAttribute('aria-hidden'),
+  }));
+  assert.equal(activeStyle.background, 'rgb(229, 229, 229)');
+  assert.equal(activeStyle.shadow, 'none');
+  assert.equal(activeStyle.badge, '2');
+  assert.equal(activeStyle.badgeHiddenFromAT, 'true');
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-section="overview"]')).backgroundColor === 'rgb(58, 64, 69)');
+  assert.equal(await active.evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(58, 64, 69)');
+  await page.close();
+});
+
 test('shell controls update visibility, focus and filtering', async () => {
   const page = await browser.newPage();
   await page.goto(url);
+  await openShell(page);
   await page.getByRole('button', { name: 'Close navigation panel' }).click();
   assert.equal(await page.locator('#local-nav').isHidden(), true);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'nav-toggle');
@@ -54,7 +142,9 @@ test('skip link and panel controls work from the keyboard', async () => {
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Skip to main content');
   await page.keyboard.press('Enter');
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'main-content');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'login-main');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'main-heading');
   await page.locator('#panel-close').focus();
   await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'panel-open');
@@ -63,7 +153,7 @@ test('skip link and panel controls work from the keyboard', async () => {
   await page.close();
 });
 
-test('hosted HPE Graphik loads for regular and bold text with fallbacks retained', async () => {
+test('hosted HPE Graphik loads for regular and medium text with the requested fallback stack', async () => {
   const page = await browser.newPage();
   await page.goto(url);
   const fonts = await page.evaluate(async () => {
@@ -72,35 +162,36 @@ test('hosted HPE Graphik loads for regular and bold text with fallbacks retained
       if (link?.sheet) resolve();
       else link?.addEventListener('load', resolve, { once: true });
     });
-    const regular = await document.fonts.load('400 14px "HPE Graphik Regular"');
-    const semibold = await document.fonts.load('600 16px "HPE Graphik Semibold"');
-    const bold = await document.fonts.load('700 30px "HPE Graphik Bold"');
+    const regular = await document.fonts.load('400 14px "HPE Graphik"');
+    const medium = await document.fonts.load('500 30px "HPE Graphik"');
     return {
       family: getComputedStyle(document.body).fontFamily,
-      sectionHeadingFamily: getComputedStyle(document.querySelector('h2')).fontFamily,
-      sectionHeadingWeight: getComputedStyle(document.querySelector('h2')).fontWeight,
+      titleFamily: getComputedStyle(document.querySelector('h1')).fontFamily,
+      titleWeight: getComputedStyle(document.querySelector('h1')).fontWeight,
       regularLoaded: regular.some(font => font.status === 'loaded'),
-      semiboldLoaded: semibold.some(font => font.status === 'loaded'),
-      boldLoaded: bold.some(font => font.status === 'loaded'),
+      mediumLoaded: medium.some(font => font.status === 'loaded'),
     };
   });
-  assert.match(fonts.family, /"HPE Graphik Regular".*Arial/);
-  assert.match(fonts.sectionHeadingFamily, /"HPE Graphik Semibold".*Arial/);
-  assert.equal(fonts.sectionHeadingWeight, '600');
+  assert.match(fonts.family, /"HPE Graphik", Arial, sans-serif/);
+  assert.match(fonts.titleFamily, /"HPE Graphik", Arial, sans-serif/);
+  assert.equal(fonts.titleWeight, '500');
   assert.equal(fonts.regularLoaded, true);
-  assert.equal(fonts.semiboldLoaded, true);
-  assert.equal(fonts.boldLoaded, true);
+  assert.equal(fonts.mediumLoaded, true);
   await page.close();
 });
 
-test('shell reflows at 320px and has no automated WCAG violations in either theme', async () => {
+test('login and shell reflow at 320px and have no automated WCAG violations', async () => {
   const context = await browser.newContext({ viewport: { width: 320, height: 800 } });
   const page = await context.newPage();
   await page.goto(url);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  let result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  assert.deepEqual(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), [], 'login screen');
+  await openShell(page);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   for (const theme of ['light', 'dark']) {
     if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
-    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     assert.deepEqual(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), [], `${theme} theme`);
   }
   await context.close();

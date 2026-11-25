@@ -1,6 +1,9 @@
 import { sections, filterItems } from './navigation.js';
 
 const shell = document.querySelector('#shell');
+const loginView = document.querySelector('#login-view');
+const skipLink = document.querySelector('.skip-link');
+const loginNotice = document.querySelector('#login-notice');
 const nav = document.querySelector('#local-nav');
 const navTitle = document.querySelector('#nav-title');
 const sectionNav = document.querySelector('#section-nav');
@@ -13,6 +16,21 @@ const searchStatus = document.querySelector('#search-status');
 let currentSection = 'overview';
 let navOpen = true;
 let panelVisible = true;
+
+document.querySelector('#sign-in').addEventListener('click', () => {
+  loginView.hidden = true;
+  shell.hidden = false;
+  skipLink.href = '#main-content';
+  document.title = 'Prototype workspace | HPE Financial Services Portal';
+  document.querySelector('#main-heading').focus();
+});
+
+for (const button of document.querySelectorAll('[data-prototype-message]')) {
+  button.addEventListener('click', () => {
+    loginNotice.textContent = button.dataset.prototypeMessage;
+    loginNotice.hidden = false;
+  });
+}
 
 function renderNavigation() {
   const section = sections[currentSection];

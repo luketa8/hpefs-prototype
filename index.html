@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Prototype shell</title>
+  <title>HPE Financial Services Portal</title>
   <link rel="preconnect" href="https://h50007.www5.hpe.com" crossorigin>
   <link rel="preload" as="style" href="https://h50007.www5.hpe.com/hfws-static/6/min/css/hpe-hfws-fontface-core.css" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://h50007.www5.hpe.com/hfws-static/6/min/css/hpe-hfws-fontface-core.css"></noscript>
@@ -25,23 +25,72 @@
     <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M19 15.5A8 8 0 0 1 8.5 5a8 8 0 1 0 10.5 10.5Z"/></symbol>
     <symbol id="icon-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.8 2.2c-.9.5-1.3 1-1.3 2.3M12 17h.01"/></symbol>
   </svg>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
-  <div class="shell" id="shell">
+  <a class="skip-link" href="#login-main">Skip to main content</a>
+  <div class="login-view" id="login-view">
+    <header class="login-header" data-node-id="6250:378">
+      <div class="login-brand" data-node-id="6240:469">
+        <img src="./assets/hpe-logo.svg" width="105" height="30" alt="HPE" data-node-id="I6240:469;6240:25">
+        <p class="login-brand-name">Financial services</p>
+      </div>
+    </header>
+    <main class="login-main" id="login-main" tabindex="-1">
+      <section class="login-marketing" data-node-id="6250:380" aria-labelledby="login-heading">
+        <div class="login-visual" data-node-id="6250:400">
+          <img class="login-photo" src="./assets/hpefs-login-photo.png" width="816" height="480" alt="" data-node-id="6241:228">
+          <div class="login-gradient" aria-hidden="true"></div>
+          <div class="login-copy" data-node-id="6250:402">
+            <h1 id="login-heading" tabindex="-1"><span>Welcome to HPE</span><span>Financial Services Portal</span></h1>
+            <p class="login-tagline">Make room for what comes next.</p>
+            <p class="login-description">Your HPE Financial Services experience, together in one place. Manage your business, stay informed and take action through one connected digital experience.</p>
+          </div>
+        </div>
+      </section>
+      <section class="login-gateway" data-node-id="6250:381" aria-labelledby="login-gateway-title">
+        <div class="login-actions" data-node-id="6240:475">
+          <h2 id="login-gateway-title">Get started</h2>
+          <p>Continue to your portal.</p>
+          <div class="login-action-group">
+            <button class="login-primary" id="sign-in" type="button" aria-describedby="prototype-disclaimer" data-node-id="I6240:475;6240:33">Sign in</button>
+            <div class="login-secondary-actions">
+              <button class="login-secondary" type="button" data-prototype-message="Registration is not available in this static prototype." data-node-id="I6240:475;6240:50">Register</button>
+              <button class="login-secondary" type="button" data-prototype-message="Access requests are not available in this static prototype." data-node-id="I6240:475;6240:67">Request access</button>
+            </div>
+          </div>
+          <a class="login-help" href="https://support.hpe.com/connect/s/">Help &amp; FAQ</a>
+          <span class="sr-only" id="prototype-disclaimer">Static prototype. Sign in opens the sample workspace; no authentication is performed.</span>
+          <p class="login-notice" id="login-notice" role="status" hidden></p>
+        </div>
+      </section>
+    </main>
+    <footer class="login-footer" data-node-id="6240:499">
+      <p>© Copyright 2026 Hewlett Packard Enterprise Development LP</p>
+      <nav aria-label="Legal information">
+        <ul>
+          <li><a href="https://www.hpe.com/us/en/legal/privacy.html">Privacy</a></li>
+          <li><a href="https://www.hpe.com/us/en/about/legal/terms-of-use.html">Terms of Use</a></li>
+          <li><a href="https://www.hpe.com/us/en/legal/privacy.html#datacollection">Ad Choices &amp; Cookies</a></li>
+          <li><a href="https://www.hpe.com/us/en/privacy/personal-information.html">Do not sell or share my information</a></li>
+          <li><a href="https://www.hpe.com/us/en/sitemap.html">Sitemap</a></li>
+        </ul>
+      </nav>
+    </footer>
+  </div>
+  <div class="shell" id="shell" hidden>
     <nav class="rail" aria-label="Primary navigation">
-      <button class="icon-button rail-toggle" id="nav-toggle" type="button" aria-label="Toggle navigation panel" aria-controls="local-nav" aria-expanded="true"><svg class="icon"><use href="#icon-layout"/></svg></button>
+      <button class="icon-button rail-toggle" id="nav-toggle" type="button" aria-label="Toggle navigation panel" aria-controls="local-nav" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#icon-layout"/></svg></button>
       <div class="rail-group">
-        <button class="icon-button rail-item" type="button" data-section="overview" aria-label="Overview" aria-controls="local-nav" aria-expanded="true"><svg class="icon"><use href="#icon-home"/></svg></button>
-        <button class="icon-button rail-item" type="button" data-section="workspace" aria-label="Workspace" aria-controls="local-nav" aria-expanded="false"><svg class="icon"><use href="#icon-grid"/></svg></button>
-        <button class="icon-button rail-item" type="button" data-section="resources" aria-label="Resources" aria-controls="local-nav" aria-expanded="false"><svg class="icon"><use href="#icon-layers"/></svg></button>
+        <button class="icon-button rail-item" type="button" data-section="overview" aria-label="Overview, 2 notifications" aria-controls="local-nav" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#icon-home"/></svg><span class="nav-badge" aria-hidden="true">2</span></button>
+        <button class="icon-button rail-item" type="button" data-section="workspace" aria-label="Workspace" aria-controls="local-nav" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#icon-grid"/></svg></button>
+        <button class="icon-button rail-item" type="button" data-section="resources" aria-label="Resources" aria-controls="local-nav" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#icon-layers"/></svg></button>
       </div>
       <div class="rail-bottom">
-        <button class="icon-button rail-item" id="panel-open" type="button" aria-label="Open side panel" aria-controls="side-panel" aria-expanded="true"><svg class="icon"><use href="#icon-spark"/></svg></button>
-        <button class="icon-button rail-item" id="theme-toggle" type="button" aria-label="Switch to dark theme"><svg class="icon"><use href="#icon-moon"/></svg></button>
+        <button class="icon-button rail-item" id="panel-open" type="button" aria-label="Open side panel" aria-controls="side-panel" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#icon-spark"/></svg></button>
+        <button class="icon-button rail-item" id="theme-toggle" type="button" aria-label="Switch to dark theme"><svg class="icon" aria-hidden="true"><use href="#icon-moon"/></svg></button>
       </div>
     </nav>
 
     <aside class="local-nav" id="local-nav" aria-labelledby="nav-title">
-      <div class="local-header"><h2 id="nav-title">Overview</h2><button class="icon-button compact" id="nav-close" type="button" aria-label="Close navigation panel"><svg class="icon"><use href="#icon-close"/></svg></button></div>
+      <div class="local-header"><h2 id="nav-title">Overview</h2><button class="icon-button compact" id="nav-close" type="button" aria-label="Close navigation panel"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
       <nav aria-label="Section navigation" id="section-nav"></nav>
     </aside>
 
@@ -55,8 +104,8 @@
         </form>
         <span class="header-context">Design system shell</span>
       </header>
-      <main id="main-content" tabindex="-1">
-        <div class="page-heading"><div><p class="eyebrow">Prototype workspace</p><h1>Start building</h1></div></div>
+      <main id="main-content" tabindex="-1" aria-labelledby="main-heading">
+        <div class="page-heading"><div><p class="eyebrow">Prototype workspace</p><h1 id="main-heading" tabindex="-1">Start building</h1></div></div>
         <div class="empty-state">
           <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#icon-grid"/></svg></span>
           <h2>Your application goes here</h2>
@@ -66,7 +115,7 @@
     </div>
 
     <aside class="side-panel" id="side-panel" aria-labelledby="panel-title">
-      <div class="panel-header"><div class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-spark"/></svg><h2 id="panel-title">Side panel</h2></div><button class="icon-button compact" id="panel-close" type="button" aria-label="Close side panel"><svg class="icon"><use href="#icon-close"/></svg></button></div>
+      <div class="panel-header"><div class="panel-title"><svg class="icon" aria-hidden="true"><use href="#icon-spark"/></svg><h2 id="panel-title">Side panel</h2></div><button class="icon-button compact" id="panel-close" type="button" aria-label="Close side panel"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
       <div class="panel-content"><p class="eyebrow">Optional workspace</p><h3>Ready for your content</h3><p>This panel can hold contextual tools, details, or assistance for your prototype.</p></div>
     </aside>
   </div>
