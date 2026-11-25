@@ -224,6 +224,119 @@ test('shell controls update visibility, focus and filtering', async () => {
   await page.close();
 });
 
+test('account selector filters drafts, applies changes, and shows a Figma-sized notification', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+  const page = await context.newPage();
+  await page.goto(url);
+  await openShell(page);
+
+  const trigger = page.locator('#account-selector-trigger');
+  const dialog = page.locator('#account-selector-dialog');
+  await trigger.hover();
+  assert.equal(await page.locator('#account-selector-label').evaluate(label => getComputedStyle(label).textDecorationLine), 'underline');
+  await trigger.click();
+  assert.equal(await dialog.isVisible(), true);
+  assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
+  assert.equal(await dialog.evaluate(element => element.contains(document.activeElement)), true);
+  assert.equal(await page.locator('#account-selection-count').textContent(), '6 of 6 selected');
+  assert.deepEqual(await dialog.evaluate(element => {
+    const { width, height } = element.getBoundingClientRect();
+    return { width, height };
+  }), { width: 640, height: 800 });
+  let axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  assert.deepEqual(axe.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), [], 'light account selector dialog');
+
+  await page.locator('#account-search').fill('GPO-21006');
+  assert.equal(await page.locator('#account-options li:visible').count(), 1);
+  await page.locator('#select-all-accounts').click();
+  assert.equal(await page.locator('#account-selection-selected-count').textContent(), '6');
+  assert.equal(await page.locator('#account-options li:visible').count(), 1);
+  await page.locator('#clear-account-selection').click();
+  assert.equal(await page.locator('#account-selection-selected-count').textContent(), '0');
+  await page.locator('#cancel-account-selection').click();
+  assert.equal(await dialog.isHidden(), true);
+  assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.locator('#account-selector-label').textContent(), 'All accounts | EUR');
+  assert.equal(await page.locator('#account-notification').isHidden(), true);
+
+  await trigger.click();
+  await page.locator('#apply-account-selection').click();
+  assert.equal(await page.locator('#account-notification').isHidden(), true);
+  await trigger.click();
+  await page.locator('#account-checkbox-561957916').uncheck();
+  assert.equal(await page.locator('#account-selection-count').textContent(), '5 of 6 selected');
+  await page.locator('#apply-account-selection').click();
+  assert.equal(await dialog.isHidden(), true);
+  assert.equal(await page.locator('#account-selector-label').textContent(), '5 accounts | EUR');
+  assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'account-selector-trigger');
+  assert.equal(await page.locator('#account-notification').isVisible(), true);
+  assert.equal(await page.locator('#account-notification-message').textContent(), '5 accounts are now selected.');
+  await page.waitForFunction(() => document.querySelector('#account-notification-announcement').textContent === 'Account selection updated. 5 accounts are now selected.');
+  const notice = await page.locator('#account-notification').evaluate(element => {
+    const { width, height, top } = element.getBoundingClientRect();
+    return { width, height, top };
+  });
+  assert.deepEqual(notice, { width: 972, height: 60, top: 24 });
+  const assets = await page.locator('#account-notification img').evaluateAll(images => images.map(image => ({
+    width: image.naturalWidth,
+    height: image.naturalHeight,
+    loaded: image.complete && image.naturalWidth > 0,
+  })));
+  assert.deepEqual(assets, [
+    { width: 16, height: 16, loaded: true },
+    { width: 12, height: 12, loaded: true },
+  ]);
+  axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  assert.deepEqual(axe.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), [], 'light account notification');
+  await page.locator('#account-notification-close').click();
+  assert.equal(await page.locator('#account-notification').isHidden(), true);
+
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await dialog.isVisible(), true);
+  await page.locator('#account-checkbox-561957915').uncheck();
+  await page.keyboard.press('Escape');
+  assert.equal(await dialog.isHidden(), true);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'account-selector-trigger');
+  assert.equal(await page.locator('#account-selection-selected-count').textContent(), '5');
+
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+  await trigger.click();
+  axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  assert.deepEqual(axe.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), [], 'dark account selector dialog');
+  await page.locator('#select-all-accounts').click();
+  await page.locator('#apply-account-selection').click();
+  axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  assert.deepEqual(axe.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), [], 'dark account notification');
+  await page.locator('#account-notification-close').click();
+
+  await page.setViewportSize({ width: 320, height: 700 });
+  await trigger.click();
+  const mobileDialog = await dialog.evaluate(element => {
+    const { width, height } = element.getBoundingClientRect();
+    return { width, height, scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth };
+  });
+  assert.equal(mobileDialog.width, 304);
+  assert.equal(mobileDialog.height, 684);
+  assert.ok(mobileDialog.scrollWidth <= mobileDialog.clientWidth);
+  axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  assert.deepEqual(axe.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), [], 'mobile account selector dialog');
+  await page.locator('#account-checkbox-561957916').uncheck();
+  await page.locator('#apply-account-selection').click();
+  const mobileNotice = await page.locator('#account-notification').evaluate(element => ({
+    width: element.getBoundingClientRect().width,
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  assert.equal(mobileNotice.width, 296);
+  assert.ok(mobileNotice.scrollWidth <= mobileNotice.clientWidth);
+  axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  assert.deepEqual(axe.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), [], 'mobile account notification');
+  await page.close();
+  await context.close();
+});
+
 test('login video has no control, stops after five seconds and respects reduced motion', async () => {
   const rangeResponse = await fetch(`${url}/assets/hpefs-login-video.mp4`, { headers: { Range: 'bytes=0-1023' } });
   assert.equal(rangeResponse.status, 206);

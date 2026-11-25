@@ -19,12 +19,74 @@ const dashboardStatus = document.querySelector('#dashboard-status');
 const dashboardSearch = document.querySelector('#dashboard-search-input');
 const invoiceSearch = document.querySelector('#invoice-search');
 const themeToggle = document.querySelector('#theme-toggle');
+const accountSelectorTrigger = document.querySelector('#account-selector-trigger');
+const accountSelectorLabel = document.querySelector('#account-selector-label');
+const accountSelectorDialog = document.querySelector('#account-selector-dialog');
+const accountSearch = document.querySelector('#account-search');
+const accountOptions = document.querySelector('#account-options');
+const accountSelectionCount = document.querySelector('#account-selection-selected-count');
+const accountNotification = document.querySelector('#account-notification');
+const accountNotificationMessage = document.querySelector('#account-notification-message');
+const accountNotificationAnnouncement = document.querySelector('#account-notification-announcement');
+const accounts = [
+  {
+    id: '561957912',
+    name: 'KST Data Inc.',
+    partyId: '1041021917',
+    country: 'United Kingdom',
+    customerCode: 'GPO-21001',
+    businessUnit: 'Managed services',
+  },
+  {
+    id: '561957913',
+    name: 'KST Data Inc.',
+    partyId: '1041021917',
+    country: 'United Kingdom',
+    customerCode: 'GPO-21002',
+    businessUnit: 'Enterprise infrastructure',
+  },
+  {
+    id: '561957917',
+    name: 'Hewlett Packard Enterprise / Enduser Entity Name plc',
+    partyId: '1041032200',
+    country: 'Ireland',
+    customerCode: 'GPO-21006',
+    businessUnit: 'GreenLake services',
+  },
+  {
+    id: '561957914',
+    name: 'KST Data Inc. / Kyndryl Switzerland GmbH',
+    partyId: '1041021918',
+    country: 'Switzerland',
+    customerCode: 'GPO-21003',
+    businessUnit: 'Cloud operations',
+  },
+  {
+    id: '561957915',
+    name: 'Apogee Corporation Limited',
+    partyId: '1001691869',
+    country: 'United Kingdom',
+    customerCode: 'GPO-21004',
+  },
+  {
+    id: '561957916',
+    name: 'Speyer GmbH',
+    partyId: '1040378619',
+    country: 'Germany',
+    customerCode: 'GPO-21005',
+    businessUnit: 'AUS / blanket access',
+    emphasizeBusinessUnit: true,
+  },
+];
 let currentSection = 'overview';
 let navOpen = true;
 let panelVisible = true;
 let loginVideoTimeout;
+let accountNotificationFrame;
 let loginVideoHasPlayed = false;
 let lastNavigationQuery = '';
+let appliedAccountIds = new Set(accounts.map(account => account.id));
+let draftAccountIds = new Set(appliedAccountIds);
 
 const dashboardAssetFiles = {
   'open-navigation': 'open-navigation.svg',
@@ -192,6 +254,163 @@ function setPanel(open) {
   panelOpen.setAttribute('aria-label', open ? 'Close notifications' : 'Open notifications');
   panelOpen.classList.toggle('is-active', open);
 }
+
+function updateAccountSelectionCount() {
+  accountSelectionCount.textContent = String(draftAccountIds.size);
+}
+
+function updateAccountSelectorLabel() {
+  const count = appliedAccountIds.size;
+  accountSelectorLabel.textContent = count === accounts.length
+    ? 'All accounts | EUR'
+    : `${count} ${count === 1 ? 'account' : 'accounts'} | EUR`;
+}
+
+function renderAccountOptions() {
+  accountOptions.replaceChildren();
+  for (const account of accounts) {
+    const item = document.createElement('li');
+    const label = document.createElement('label');
+    const checkbox = document.createElement('input');
+    const details = document.createElement('span');
+    const name = document.createElement('span');
+    const metadata = document.createElement('span');
+    const accountDetails = document.createElement('span');
+
+    label.className = 'account-selector__row';
+    checkbox.className = 'account-selector__checkbox';
+    checkbox.type = 'checkbox';
+    checkbox.id = `account-checkbox-${account.id}`;
+    checkbox.dataset.accountId = account.id;
+    checkbox.checked = draftAccountIds.has(account.id);
+    checkbox.setAttribute('aria-labelledby', `account-name-${account.id}`);
+    details.className = 'account-selector__details';
+    metadata.className = 'account-selector__metadata';
+    metadata.id = `account-id-details-${account.id}`;
+    metadata.textContent = `Party ID ${account.partyId}  |  Account ID ${account.id}`;
+    name.className = 'account-selector__name';
+    name.id = `account-name-${account.id}`;
+    name.textContent = account.name;
+    accountDetails.className = 'account-selector__metadata';
+    accountDetails.id = `account-location-${account.id}`;
+    accountDetails.textContent = `${account.country}  |  Customer code ${account.customerCode}`;
+    details.append(name, metadata, accountDetails);
+    const descriptionIds = [metadata.id, accountDetails.id];
+
+    if (account.businessUnit) {
+      const businessUnit = document.createElement('span');
+      businessUnit.className = account.emphasizeBusinessUnit
+        ? 'account-selector__business-unit account-selector__business-unit--emphasis'
+        : 'account-selector__business-unit';
+      businessUnit.id = `account-business-unit-${account.id}`;
+      businessUnit.textContent = account.emphasizeBusinessUnit
+        ? account.businessUnit
+        : `Business unit: ${account.businessUnit}`;
+      details.append(businessUnit);
+      descriptionIds.push(businessUnit.id);
+    }
+    checkbox.setAttribute('aria-describedby', descriptionIds.join(' '));
+
+    label.append(checkbox, details);
+    item.append(label);
+    accountOptions.append(item);
+  }
+}
+
+function filterAccountOptions() {
+  const query = accountSearch.value.trim().toLowerCase();
+  for (const item of accountOptions.children) {
+    item.hidden = !item.textContent.toLowerCase().includes(query);
+  }
+}
+
+function openAccountSelector() {
+  if (accountSelectorDialog.open) return;
+  draftAccountIds = new Set(appliedAccountIds);
+  accountSearch.value = '';
+  renderAccountOptions();
+  filterAccountOptions();
+  updateAccountSelectionCount();
+  accountSelectorDialog.showModal();
+  accountSelectorTrigger.setAttribute('aria-expanded', 'true');
+}
+
+function discardAccountSelectionDraft() {
+  draftAccountIds = new Set(appliedAccountIds);
+  accountSearch.value = '';
+  renderAccountOptions();
+  filterAccountOptions();
+  updateAccountSelectionCount();
+}
+
+function closeAccountSelector() {
+  if (!accountSelectorDialog.open) return;
+  accountSelectorTrigger.setAttribute('aria-expanded', 'false');
+  discardAccountSelectionDraft();
+  accountSelectorDialog.close();
+}
+
+function showAccountNotification() {
+  const count = appliedAccountIds.size;
+  const message = count === 0
+    ? 'No accounts are selected.'
+    : `${count} ${count === 1 ? 'account is' : 'accounts are'} now selected.`;
+  accountNotificationMessage.textContent = message;
+  accountNotification.hidden = false;
+  window.cancelAnimationFrame(accountNotificationFrame);
+  accountNotificationAnnouncement.textContent = '';
+  accountNotificationFrame = window.requestAnimationFrame(() => {
+    accountNotificationAnnouncement.textContent = `Account selection updated. ${message}`;
+  });
+}
+
+accountSelectorTrigger.addEventListener('click', openAccountSelector);
+accountSelectorDialog.addEventListener('cancel', () => {
+  accountSelectorTrigger.setAttribute('aria-expanded', 'false');
+  discardAccountSelectionDraft();
+});
+accountOptions.addEventListener('change', event => {
+  if (!(event.target instanceof HTMLInputElement) || !event.target.matches('.account-selector__checkbox')) return;
+  if (event.target.checked) draftAccountIds.add(event.target.dataset.accountId);
+  else draftAccountIds.delete(event.target.dataset.accountId);
+  updateAccountSelectionCount();
+});
+accountSearch.addEventListener('input', filterAccountOptions);
+document.querySelector('#select-all-accounts').addEventListener('click', () => {
+  draftAccountIds = new Set(accounts.map(account => account.id));
+  renderAccountOptions();
+  filterAccountOptions();
+  updateAccountSelectionCount();
+});
+document.querySelector('#clear-account-selection').addEventListener('click', () => {
+  draftAccountIds.clear();
+  renderAccountOptions();
+  filterAccountOptions();
+  updateAccountSelectionCount();
+});
+document.querySelector('#account-selector-close').addEventListener('click', closeAccountSelector);
+document.querySelector('#cancel-account-selection').addEventListener('click', closeAccountSelector);
+document.querySelector('#apply-account-selection').addEventListener('click', () => {
+  const changed = accounts.some(account => appliedAccountIds.has(account.id) !== draftAccountIds.has(account.id));
+  if (changed) {
+    appliedAccountIds = new Set(draftAccountIds);
+    updateAccountSelectorLabel();
+  }
+  closeAccountSelector();
+  if (changed) showAccountNotification();
+});
+accountSelectorDialog.addEventListener('close', () => {
+  accountSelectorTrigger.setAttribute('aria-expanded', 'false');
+  discardAccountSelectionDraft();
+});
+document.querySelector('#account-notification-close').addEventListener('click', () => {
+  accountNotification.hidden = true;
+  window.cancelAnimationFrame(accountNotificationFrame);
+  accountNotificationAnnouncement.textContent = '';
+});
+updateAccountSelectorLabel();
+renderAccountOptions();
+updateAccountSelectionCount();
 
 navToggle.addEventListener('click', () => setNavigation(!navOpen));
 document.querySelector('#nav-close').addEventListener('click', () => {

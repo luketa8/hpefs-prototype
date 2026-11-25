@@ -144,8 +144,8 @@
             <img class="dashboard-icon" data-theme-asset="header-search" src="./assets/dashboard/light/header-search.svg" alt="">
             <input id="dashboard-search-input" type="search" placeholder="Search contracts, invoices, reports" autocomplete="off">
           </form>
-          <button class="account-selector" type="button" data-prototype-message="Account selection is not available in this static prototype.">
-            <span>All accounts | EUR</span>
+          <button class="account-selector" id="account-selector-trigger" type="button" aria-controls="account-selector-dialog" aria-expanded="false" aria-haspopup="dialog">
+            <span id="account-selector-label">All accounts | EUR</span>
             <img class="dashboard-icon" data-theme-asset="account-chevron" src="./assets/dashboard/light/account-chevron.svg" alt="">
           </button>
         </div>
@@ -308,6 +308,48 @@
       <div class="panel-content"><p class="eyebrow">Notifications</p><h3>You're all caught up</h3><p>There are no new notifications in this static prototype.</p></div>
     </aside>
   </div>
+  <dialog class="account-selector-dialog" id="account-selector-dialog" aria-labelledby="accounts-title">
+    <div class="account-selector__header">
+      <div class="account-selector__heading">
+        <h2 id="accounts-title">My Accounts</h2>
+        <p>Customer view</p>
+      </div>
+      <button class="account-selector__close" id="account-selector-close" type="button" aria-label="Close account selector">
+        <img src="./assets/dashboard/account-selector/close.svg" alt="">
+      </button>
+    </div>
+    <div class="account-selector__search">
+      <img src="./assets/dashboard/light/search.svg" alt="">
+      <label class="sr-only" for="account-search">Search accounts</label>
+      <input id="account-search" type="search" aria-controls="account-options" placeholder="Search name, country, Party ID or account ID" autocomplete="off">
+    </div>
+    <div class="account-selector__summary">
+      <p id="account-selection-count"><strong id="account-selection-selected-count">6</strong><span> of 6 selected</span></p>
+      <div class="account-selector__bulk-actions">
+        <button class="account-selector__text-button" id="select-all-accounts" type="button">Select all</button>
+        <button class="account-selector__text-button" id="clear-account-selection" type="button">Clear</button>
+      </div>
+    </div>
+    <fieldset class="account-selector__list" aria-describedby="account-selection-count">
+      <legend class="sr-only">Accounts</legend>
+      <ul id="account-options"></ul>
+    </fieldset>
+    <div class="account-selector__footer">
+      <button class="account-selector__text-button" id="cancel-account-selection" type="button">Cancel</button>
+      <button class="account-selector__apply" id="apply-account-selection" type="button">Apply selection</button>
+    </div>
+  </dialog>
+  <div class="account-notification" id="account-notification" hidden>
+    <img class="account-notification__icon" src="./assets/dashboard/account-selector/status-warning.svg" alt="">
+    <div class="account-notification__content" aria-hidden="true">
+      <p class="account-notification__title">Account selection updated</p>
+      <p class="account-notification__message" id="account-notification-message"></p>
+    </div>
+    <button class="account-notification__close" id="account-notification-close" type="button" aria-label="Dismiss account selection notification">
+      <img src="./assets/dashboard/account-selector/notification-close.svg" alt="">
+    </button>
+  </div>
+  <p class="sr-only" id="account-notification-announcement" role="status" aria-live="polite" aria-atomic="true"></p>
   <p id="search-status" class="sr-only" role="status"></p>
   <p id="dashboard-status" class="sr-only" role="status"></p>
 </body>
