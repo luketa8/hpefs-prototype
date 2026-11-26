@@ -324,6 +324,35 @@ function filterAccountOptions() {
   }
 }
 
+function positionAccountSelector() {
+  if (!accountSelectorDialog.open) return;
+
+  const triggerRect = accountSelectorTrigger.getBoundingClientRect();
+  const viewportWidth = document.documentElement.clientWidth;
+  const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+  const margin = 8;
+  const gap = 8;
+  const panelWidth = Math.max(0, Math.min(640, viewportWidth - margin * 2, triggerRect.right - margin));
+  const maxPanelHeight = Math.max(0, Math.min(800, viewportHeight - margin * 2));
+  const belowTop = triggerRect.bottom + gap;
+  const belowSpace = viewportHeight - belowTop - margin;
+  const aboveSpace = triggerRect.top - gap - margin;
+  const placeAbove = belowSpace < Math.min(320, maxPanelHeight) && aboveSpace > belowSpace;
+  const panelHeight = Math.max(0, Math.min(maxPanelHeight, placeAbove ? aboveSpace : belowSpace));
+  const top = placeAbove ? triggerRect.top - gap - panelHeight : belowTop;
+  const left = Math.max(
+    margin,
+    Math.min(triggerRect.right - panelWidth, viewportWidth - panelWidth - margin),
+  );
+
+  accountSelectorDialog.style.width = `${panelWidth}px`;
+  accountSelectorDialog.style.maxWidth = `${panelWidth}px`;
+  accountSelectorDialog.style.height = `${panelHeight}px`;
+  accountSelectorDialog.style.maxHeight = `${panelHeight}px`;
+  accountSelectorDialog.style.left = `${left}px`;
+  accountSelectorDialog.style.top = `${top}px`;
+}
+
 function openAccountSelector() {
   if (accountSelectorDialog.open) return;
   draftAccountIds = new Set(appliedAccountIds);
@@ -332,8 +361,12 @@ function openAccountSelector() {
   filterAccountOptions();
   updateAccountSelectionCount();
   accountSelectorDialog.showModal();
+  positionAccountSelector();
   accountSelectorTrigger.setAttribute('aria-expanded', 'true');
 }
+
+window.addEventListener('resize', positionAccountSelector);
+window.visualViewport?.addEventListener('resize', positionAccountSelector);
 
 function discardAccountSelectionDraft() {
   draftAccountIds = new Set(appliedAccountIds);

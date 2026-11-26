@@ -239,10 +239,27 @@ test('account selector filters drafts, applies changes, and shows a Figma-sized 
   assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
   assert.equal(await dialog.evaluate(element => element.contains(document.activeElement)), true);
   assert.equal(await page.locator('#account-selection-count').textContent(), '6 of 6 selected');
-  assert.deepEqual(await dialog.evaluate(element => {
-    const { width, height } = element.getBoundingClientRect();
-    return { width, height };
-  }), { width: 640, height: 800 });
+  const desktopDialog = await dialog.evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    const triggerRect = document.querySelector('#account-selector-trigger').getBoundingClientRect();
+    return {
+      width: rect.width,
+      height: rect.height,
+      left: rect.left,
+      top: rect.top,
+      right: rect.right,
+      bottom: rect.bottom,
+      triggerRight: triggerRect.right,
+      triggerBottom: triggerRect.bottom,
+      viewportHeight: window.visualViewport?.height ?? window.innerHeight,
+    };
+  });
+  assert.equal(desktopDialog.width, 640);
+  assert.equal(desktopDialog.height, 800);
+  assert.ok(Math.abs(desktopDialog.right - desktopDialog.triggerRight) < 1);
+  assert.ok(Math.abs(desktopDialog.top - desktopDialog.triggerBottom - 8) < 1);
+  assert.ok(desktopDialog.left >= 8);
+  assert.ok(desktopDialog.bottom <= desktopDialog.viewportHeight - 8);
   let axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   assert.deepEqual(axe.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), [], 'light account selector dialog');
 
@@ -311,14 +328,41 @@ test('account selector filters drafts, applies changes, and shows a Figma-sized 
   assert.deepEqual(axe.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), [], 'dark account notification');
   await page.locator('#account-notification-close').click();
 
-  await page.setViewportSize({ width: 320, height: 700 });
   await trigger.click();
-  const mobileDialog = await dialog.evaluate(element => {
-    const { width, height } = element.getBoundingClientRect();
-    return { width, height, scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth };
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.waitForFunction(() => {
+    const triggerRect = document.querySelector('#account-selector-trigger').getBoundingClientRect();
+    const dialogRect = document.querySelector('#account-selector-dialog').getBoundingClientRect();
+    return Math.abs(dialogRect.right - triggerRect.right) < 1
+      && dialogRect.top >= triggerRect.bottom
+      && dialogRect.bottom <= (window.visualViewport?.height ?? window.innerHeight) - 8;
   });
-  assert.equal(mobileDialog.width, 304);
-  assert.equal(mobileDialog.height, 684);
+  const mobileDialog = await dialog.evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    const triggerRect = document.querySelector('#account-selector-trigger').getBoundingClientRect();
+    const list = element.querySelector('.account-selector__list');
+    return {
+      width: rect.width,
+      left: rect.left,
+      top: rect.top,
+      right: rect.right,
+      bottom: rect.bottom,
+      triggerRight: triggerRect.right,
+      triggerBottom: triggerRect.bottom,
+      viewportWidth: document.documentElement.clientWidth,
+      viewportHeight: window.visualViewport?.height ?? window.innerHeight,
+      listScrollHeight: list.scrollHeight,
+      listClientHeight: list.clientHeight,
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    };
+  });
+  assert.ok(Math.abs(mobileDialog.right - mobileDialog.triggerRight) < 1);
+  assert.ok(mobileDialog.width <= mobileDialog.viewportWidth - 16);
+  assert.ok(mobileDialog.left >= 8);
+  assert.ok(mobileDialog.top >= mobileDialog.triggerBottom);
+  assert.ok(mobileDialog.bottom <= mobileDialog.viewportHeight - 8);
+  assert.ok(mobileDialog.listScrollHeight > mobileDialog.listClientHeight);
   assert.ok(mobileDialog.scrollWidth <= mobileDialog.clientWidth);
   axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   assert.deepEqual(axe.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), [], 'mobile account selector dialog');
