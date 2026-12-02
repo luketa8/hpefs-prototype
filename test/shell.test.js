@@ -264,8 +264,8 @@ test('shell controls update visibility, focus and filtering', async () => {
   await page.close();
 });
 
-test('account selector filters drafts, applies changes, and shows a Figma-sized notification', async () => {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+test('account selector filters drafts and shows an in-flow full-width notification', async () => {
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   const page = await context.newPage();
   await page.goto(url);
   await openShell(page);
@@ -331,10 +331,30 @@ test('account selector filters drafts, applies changes, and shows a Figma-sized 
   assert.equal(await page.locator('#account-notification-message').textContent(), '5 accounts are now selected.');
   await page.waitForFunction(() => document.querySelector('#account-notification-announcement').textContent === 'Account selection updated. 5 accounts are now selected.');
   const notice = await page.locator('#account-notification').evaluate(element => {
-    const { width, height, top } = element.getBoundingClientRect();
-    return { width, height, top };
+    const rect = element.getBoundingClientRect();
+    const header = document.querySelector('.dashboard-header').getBoundingClientRect();
+    const content = document.querySelector('.dashboard-content').getBoundingClientRect();
+    return {
+      x: rect.x,
+      width: rect.width,
+      height: rect.height,
+      top: rect.top,
+      bottom: rect.bottom,
+      header: { x: header.x, width: header.width, bottom: header.bottom },
+      content: { x: content.x, width: content.width, top: content.top },
+      position: getComputedStyle(element).position,
+      parent: element.parentElement.className,
+    };
   });
-  assert.deepEqual(notice, { width: 972, height: 60, top: 24 });
+  assert.equal(notice.x, notice.header.x);
+  assert.equal(notice.width, 1536);
+  assert.equal(notice.header.width, notice.width);
+  assert.equal(notice.content.x, notice.x);
+  assert.equal(notice.content.width, notice.width);
+  assert.equal(notice.top, notice.header.bottom);
+  assert.ok(notice.bottom <= notice.content.top);
+  assert.equal(notice.position, 'static');
+  assert.equal(notice.parent, 'app-frame');
   const assets = await page.locator('#account-notification img').evaluateAll(images => images.map(image => ({
     width: image.naturalWidth,
     height: image.naturalHeight,
@@ -409,11 +429,20 @@ test('account selector filters drafts, applies changes, and shows a Figma-sized 
   await page.locator('#account-checkbox-561957916').uncheck();
   await page.locator('#apply-account-selection').click();
   const mobileNotice = await page.locator('#account-notification').evaluate(element => ({
+    x: element.getBoundingClientRect().x,
     width: element.getBoundingClientRect().width,
+    bottom: element.getBoundingClientRect().bottom,
+    position: getComputedStyle(element).position,
+    header: document.querySelector('.dashboard-header').getBoundingClientRect().toJSON(),
+    content: document.querySelector('.dashboard-content').getBoundingClientRect().toJSON(),
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth,
   }));
-  assert.equal(mobileNotice.width, 296);
+  assert.equal(mobileNotice.x, mobileNotice.header.x);
+  assert.equal(mobileNotice.width, mobileNotice.header.width);
+  assert.ok(mobileNotice.width < 1536);
+  assert.ok(mobileNotice.bottom <= mobileNotice.content.top);
+  assert.equal(mobileNotice.position, 'static');
   assert.ok(mobileNotice.scrollWidth <= mobileNotice.clientWidth);
   axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   assert.deepEqual(axe.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), [], 'mobile account notification');

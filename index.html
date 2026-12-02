@@ -150,6 +150,16 @@
           </button>
         </div>
       </header>
+      <div class="account-notification" id="account-notification" hidden>
+        <img class="account-notification__icon" src="./assets/dashboard/account-selector/status-warning.svg" alt="">
+        <div class="account-notification__content" aria-hidden="true">
+          <p class="account-notification__title">Account selection updated</p>
+          <p class="account-notification__message" id="account-notification-message"></p>
+        </div>
+        <button class="account-notification__close" id="account-notification-close" type="button" aria-label="Dismiss account selection notification">
+          <img src="./assets/dashboard/account-selector/notification-close.svg" alt="">
+        </button>
+      </div>
       <main class="dashboard-content" id="main-content" tabindex="-1" aria-labelledby="main-heading">
         <div class="dashboard-welcome">
           <div>
@@ -339,16 +349,6 @@
       <button class="account-selector__apply" id="apply-account-selection" type="button">Apply selection</button>
     </div>
   </dialog>
-  <div class="account-notification" id="account-notification" hidden>
-    <img class="account-notification__icon" src="./assets/dashboard/account-selector/status-warning.svg" alt="">
-    <div class="account-notification__content" aria-hidden="true">
-      <p class="account-notification__title">Account selection updated</p>
-      <p class="account-notification__message" id="account-notification-message"></p>
-    </div>
-    <button class="account-notification__close" id="account-notification-close" type="button" aria-label="Dismiss account selection notification">
-      <img src="./assets/dashboard/account-selector/notification-close.svg" alt="">
-    </button>
-  </div>
   <p class="sr-only" id="account-notification-announcement" role="status" aria-live="polite" aria-atomic="true"></p>
   <p id="search-status" class="sr-only" role="status"></p>
   <p id="dashboard-status" class="sr-only" role="status"></p>
