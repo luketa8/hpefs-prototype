@@ -188,6 +188,46 @@ test('sign-in is a static transition and the active rail badge is gray and acces
   await page.close();
 });
 
+test('dashboard header and content share a centered 1536px max-width container', async () => {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  await page.goto(url);
+  await openShell(page);
+
+  const desktop = await page.evaluate(() => {
+    const box = selector => {
+      const { x, width } = document.querySelector(selector).getBoundingClientRect();
+      return { x, width };
+    };
+    return {
+      rail: box('.dashboard-rail'),
+      frame: box('.app-frame'),
+      header: box('.dashboard-header'),
+      content: box('.dashboard-content'),
+    };
+  });
+  assert.equal(desktop.header.width, 1536);
+  assert.equal(desktop.content.width, 1536);
+  assert.equal(desktop.header.x, desktop.content.x);
+  assert.equal(desktop.header.x, desktop.rail.width + (desktop.frame.width - 1536) / 2);
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  const mobile = await page.evaluate(() => {
+    const header = document.querySelector('.dashboard-header').getBoundingClientRect();
+    const content = document.querySelector('.dashboard-content').getBoundingClientRect();
+    return {
+      header: { x: header.x, width: header.width },
+      content: { x: content.x, width: content.width },
+      pageWidth: document.documentElement.scrollWidth,
+      viewportWidth: document.documentElement.clientWidth,
+    };
+  });
+  assert.ok(mobile.header.width < 1536);
+  assert.equal(mobile.header.x, mobile.content.x);
+  assert.equal(mobile.header.width, mobile.content.width);
+  assert.ok(mobile.pageWidth <= mobile.viewportWidth);
+  await page.close();
+});
+
 test('shell controls update visibility, focus and filtering', async () => {
   const page = await browser.newPage();
   await page.goto(url);

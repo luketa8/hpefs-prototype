@@ -31,6 +31,7 @@
   --panel-width: 340px;
   --radius-frame: 24px;
   --radius-control: 8px;
+  --content-max-width: 1536px;
   --space-page: clamp(24px, 3vw, 48px);
   --motion: 180ms ease;
   --dashboard-root: #f7f7f7;
@@ -143,7 +144,11 @@ h1, h2, h3 { font-weight: 500; }
   color: #fff;
   font-family: "HPE Graphik", Arial, sans-serif;
 }
-.login-header, .login-main { width: 100%; max-width: 1536px; margin-inline: auto; }
+.login-header, .login-main, .dashboard-header, .dashboard-content {
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin-inline: auto;
+}
 .login-header { min-width: 0; }
 .login-brand { display: flex; align-items: flex-end; gap: 20px; height: 30px; }
 .login-brand img { display: block; flex: none; width: 105px; height: 30px; }
@@ -643,7 +648,6 @@ h1, h2, h3 { font-weight: 500; }
   .account-notification { top: 12px; width: calc(100vw - 24px); }
 }
 @media (max-width: 1050px) {
-  .login-header, .login-main { max-width: 1536px; }
   .dashboard-header { padding-inline: 24px; }
   .dashboard-content { padding-inline: 24px; }
   .dashboard-brand span { font-size: 22px; }
