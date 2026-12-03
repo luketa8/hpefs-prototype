@@ -83,10 +83,10 @@
         <img class="dashboard-icon" data-theme-asset="open-navigation" src="./assets/dashboard/light/open-navigation.svg" alt="">
       </button>
       <div class="rail-group">
-        <a class="icon-button rail-item" id="home-link" href="#home" data-page="home" aria-label="Home" data-tooltip="Home">
+        <a class="icon-button rail-item is-active" id="home-link" href="#home" data-page="home" aria-label="Home" data-tooltip="Home" aria-current="page">
           <img class="dashboard-icon" data-theme-asset="home" src="./assets/dashboard/light/home.svg" alt="">
         </a>
-        <button class="icon-button rail-item is-active" type="button" data-section="contracts-documents" aria-label="Contracts and documents, 2 notifications" data-tooltip="Contracts & documents" aria-controls="local-nav" aria-expanded="false">
+        <button class="icon-button rail-item" type="button" data-section="contracts-documents" aria-label="Contracts and documents, 2 notifications" data-tooltip="Contracts & documents" aria-controls="local-nav" aria-expanded="false">
           <img class="dashboard-icon" data-theme-asset="contracts" src="./assets/dashboard/light/contracts.svg" alt="">
           <span class="nav-badge" aria-hidden="true">2</span>
         </button>
@@ -130,7 +130,7 @@
 
     <div class="app-frame">
       <header class="app-header dashboard-header">
-        <a class="dashboard-brand" href="#main-content" aria-label="HPE Financial Services dashboard">
+        <a class="dashboard-brand" href="#home" aria-label="HPE Financial Services dashboard">
           <img data-theme-asset="logo" src="./assets/dashboard/light/hpe-logo.svg" width="104" height="30" alt="HPE">
           <span>Financial Services</span>
         </a>
@@ -141,7 +141,7 @@
             <input id="dashboard-search-input" type="search" placeholder="Search contracts, invoices, reports" autocomplete="off">
           </form>
           <button class="account-selector" id="account-selector-trigger" type="button" aria-controls="account-selector-dialog" aria-expanded="false" aria-haspopup="dialog">
-            <span id="account-selector-label">All accounts | EUR</span>
+            <span id="account-selector-label">My Accounts</span>
             <img class="dashboard-icon" data-theme-asset="account-chevron" src="./assets/dashboard/light/account-chevron.svg" alt="">
           </button>
         </div>
@@ -173,6 +173,7 @@
           <h2 id="portfolio-heading">Your portfolio</h2>
           <div class="kpi-grid">
             <article class="kpi-card">
+              <button class="kpi-card-link" type="button" data-legacy-screen="active-contracts" aria-label="View active contracts"></button>
               <div class="kpi-card-heading"><div><h3>Active contracts</h3><p>All active agreements</p></div><img class="dashboard-icon kpi-link-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt=""></div>
               <p class="kpi-value" id="active-contracts-value">184</p>
             </article>
@@ -209,33 +210,33 @@
                   <colgroup><col><col><col><col></colgroup>
                   <thead><tr><th scope="col">Contract</th><th scope="col">Status</th><th scope="col">Maturity</th><th scope="col">Actions</th></tr></thead>
                   <tbody id="lease-rows">
-                    <tr data-account-id="561957912" data-search-text="123456789101112131415u01 hpe test company name for end user company name srl expiring soon nov 25 2026">
-                      <td data-label="Contract"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">123456789101112131415U01</button><span>HPE Test Company Name for End User Company Name Srl</span></td>
-                      <td data-label="Status"><span class="contract-status">Expiring soon<img class="dashboard-icon status-icon" data-theme-asset="status-warning" src="./assets/dashboard/light/status-warning.svg" alt=""></span></td>
+                    <tr data-account-id="561957912" data-search-text="123456789101112131415u01 ardalen systems ltd expiring soon nov 25 2026">
+                      <td data-label="Contract"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">123456789101112131415U01</button><span>Ardalen Systems Ltd</span></td>
+                      <td data-label="Status"><span class="contract-status"><img class="dashboard-icon status-icon" data-theme-asset="status-warning" src="./assets/dashboard/light/status-warning.svg" alt="">Expiring soon</span></td>
                       <td data-label="Maturity"><time datetime="2026-11-25">Nov 25, 2026</time></td>
                       <td data-label="Actions"><button class="row-action" type="button" aria-label="More options for contract 123456789101112131415U01" data-prototype-message="Contract actions are not available in this static prototype."><img class="dashboard-icon" src="./assets/dashboard/widgets/more-vertical.svg" alt=""></button></td>
                     </tr>
-                    <tr data-account-id="561957913" data-search-text="123456789101112131415u01r1 abc test test test cc compnay test for everyone ltd expiring soon nov 25 2026">
-                      <td data-label="Contract"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">123456789101112131415U01R1</button><span>ABC Test Test Test CC Compnay Test For Everyone Ltd</span></td>
-                      <td data-label="Status"><span class="contract-status">Expiring soon<img class="dashboard-icon status-icon" data-theme-asset="status-warning" src="./assets/dashboard/light/status-warning.svg" alt=""></span></td>
+                    <tr data-account-id="561957913" data-search-text="123456789101112131415u01r1 velmora logistics ltd expiring soon nov 25 2026">
+                      <td data-label="Contract"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">123456789101112131415U01R1</button><span>Velmora Logistics Ltd</span></td>
+                      <td data-label="Status"><span class="contract-status"><img class="dashboard-icon status-icon" data-theme-asset="status-warning" src="./assets/dashboard/light/status-warning.svg" alt="">Expiring soon</span></td>
                       <td data-label="Maturity"><time datetime="2026-11-25">Nov 25, 2026</time></td>
                       <td data-label="Actions"><button class="row-action" type="button" aria-label="More options for contract 123456789101112131415U01R1" data-prototype-message="Contract actions are not available in this static prototype."><img class="dashboard-icon" src="./assets/dashboard/widgets/more-vertical.svg" alt=""></button></td>
                     </tr>
-                    <tr data-account-id="561957917" data-search-text="123456789101112131415u04abc hpe test company name for end user compnay name srl expiring soon nov 25 2026">
-                      <td data-label="Contract"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">123456789101112131415U04ABC</button><span>HPE Test Company Name for End User Compnay Name Srl</span></td>
-                      <td data-label="Status"><span class="contract-status">Expiring soon<img class="dashboard-icon status-icon" data-theme-asset="status-warning" src="./assets/dashboard/light/status-warning.svg" alt=""></span></td>
+                    <tr data-account-id="561957917" data-search-text="123456789101112131415u04abc norevia manufacturing srl expiring soon nov 25 2026">
+                      <td data-label="Contract"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">123456789101112131415U04ABC</button><span>Norevia Manufacturing Srl</span></td>
+                      <td data-label="Status"><span class="contract-status"><img class="dashboard-icon status-icon" data-theme-asset="status-warning" src="./assets/dashboard/light/status-warning.svg" alt="">Expiring soon</span></td>
                       <td data-label="Maturity"><time datetime="2026-11-25">Nov 25, 2026</time></td>
                       <td data-label="Actions"><button class="row-action" type="button" aria-label="More options for contract 123456789101112131415U04ABC" data-prototype-message="Contract actions are not available in this static prototype."><img class="dashboard-icon" src="./assets/dashboard/widgets/more-vertical.svg" alt=""></button></td>
                     </tr>
-                    <tr data-account-id="561957914" data-search-text="123456789101112131415u01 hpe test company name for end user company name srl expired oct 15 2026">
-                      <td data-label="Contract"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">123456789101112131415U01</button><span>HPE Test Company Name for End User Company Name Srl</span></td>
-                      <td data-label="Status"><span class="contract-status">Expired<img class="dashboard-icon status-icon" data-theme-asset="status-critical" src="./assets/dashboard/light/status-critical.svg" alt=""></span></td>
+                    <tr data-account-id="561957914" data-search-text="123456789101112131415u01 caldris technologies ltd expired oct 15 2026">
+                      <td data-label="Contract"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">123456789101112131415U01</button><span>Caldris Technologies Ltd</span></td>
+                      <td data-label="Status"><span class="contract-status"><img class="dashboard-icon status-icon" data-theme-asset="status-critical" src="./assets/dashboard/light/status-critical.svg" alt="">Expired</span></td>
                       <td data-label="Maturity"><time datetime="2026-10-15">Oct 15, 2026</time></td>
                       <td data-label="Actions"><button class="row-action" type="button" aria-label="More options for contract 123456789101112131415U01" data-prototype-message="Contract actions are not available in this static prototype."><img class="dashboard-icon" src="./assets/dashboard/widgets/more-vertical.svg" alt=""></button></td>
                     </tr>
-                    <tr data-account-id="561957915" data-search-text="123456789101112131415u01 hpe test company name for end user company name srl expired oct 15 2026">
-                      <td data-label="Contract"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">123456789101112131415U01</button><span>HPE Test Company Name for End User Company Name Srl</span></td>
-                      <td data-label="Status"><span class="contract-status">Expired<img class="dashboard-icon status-icon" data-theme-asset="status-critical" src="./assets/dashboard/light/status-critical.svg" alt=""></span></td>
+                    <tr data-account-id="561957915" data-search-text="123456789101112131415u01 lumerin services srl expired oct 15 2026">
+                      <td data-label="Contract"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">123456789101112131415U01</button><span>Lumerin Services Srl</span></td>
+                      <td data-label="Status"><span class="contract-status"><img class="dashboard-icon status-icon" data-theme-asset="status-critical" src="./assets/dashboard/light/status-critical.svg" alt="">Expired</span></td>
                       <td data-label="Maturity"><time datetime="2026-10-15">Oct 15, 2026</time></td>
                       <td data-label="Actions"><button class="row-action" type="button" aria-label="More options for contract 123456789101112131415U01" data-prototype-message="Contract actions are not available in this static prototype."><img class="dashboard-icon" src="./assets/dashboard/widgets/more-vertical.svg" alt=""></button></td>
                     </tr>
@@ -248,47 +249,48 @@
             <section class="workspace-card support-card" id="widget-support" data-widget-card data-widget-id="support" aria-labelledby="support-heading">
               <div class="widget-heading">
                 <h3 id="support-heading">Recent Support Cases</h3>
-                <img class="dashboard-icon kpi-link-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt="">
+                <a class="widget-journey-link" id="support-cases-link" href="#support" aria-label="View all support cases"><img class="dashboard-icon journey-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt=""></a>
               </div>
-              <p class="widget-summary">Your five most recently updated cases across all accounts.</p>
+              <p class="widget-summary" id="support-summary">Your five most recently updated cases across all accounts.</p>
               <div class="table-scroll support-table-scroll">
                 <table class="detail-table support-table">
                   <caption class="sr-only">Recent support cases, ordered by last update</caption>
                   <thead><tr><th scope="col">Case number</th><th scope="col">Case title and customer account</th><th scope="col">Status</th><th scope="col">Last update</th></tr></thead>
-                  <tbody>
-                    <tr>
-                      <th scope="row"><button class="table-link" type="button" data-prototype-message="Support case details are not available in this static prototype.">CS-10482</button></th>
-                      <td><span class="case-title">Invoice payment not reflected</span><span class="case-account">Northstar Manufacturing</span></td>
+                  <tbody id="support-rows">
+                    <tr data-account-id="561957912">
+                      <th scope="row"><button class="table-link" type="button" disabled>CS-10482</button></th>
+                      <td><span class="case-title">Invoice payment not reflected</span><span class="case-account">KST Data Inc.</span></td>
                       <td><span class="case-status"><img class="dashboard-icon status-icon" data-theme-asset="status-info" src="./assets/dashboard/light/status-info.svg" alt="">In Progress</span></td>
                       <td><time datetime="2026-11-23">23 Nov 2026</time></td>
                     </tr>
-                    <tr>
-                      <th scope="row"><button class="table-link" type="button" data-prototype-message="Support case details are not available in this static prototype.">CS-10467</button></th>
-                      <td><span class="case-title">Asset return collection request</span><span class="case-account">Contoso Retail Group</span></td>
+                    <tr data-account-id="561957913">
+                      <th scope="row"><button class="table-link" type="button" disabled>CS-10467</button></th>
+                      <td><span class="case-title">Asset return collection request</span><span class="case-account">KST Data Inc.</span></td>
                       <td><span class="case-status"><img class="dashboard-icon status-icon" src="./assets/dashboard/widgets/status-good.svg" alt="">New</span></td>
                       <td><time datetime="2026-11-22">22 Nov 2026</time></td>
                     </tr>
-                    <tr>
-                      <th scope="row"><button class="table-link" type="button" data-prototype-message="Support case details are not available in this static prototype.">CS-10451</button></th>
-                      <td><span class="case-title">Unable to access contract documents</span><span class="case-account">Fabrikam Services</span></td>
+                    <tr data-account-id="561957917">
+                      <th scope="row"><button class="table-link" type="button" disabled>CS-10451</button></th>
+                      <td><span class="case-title">Unable to access contract documents</span><span class="case-account">Hewlett Packard Enterprise / Enduser Entity Name plc</span></td>
                       <td><span class="case-status"><img class="dashboard-icon status-icon" src="./assets/dashboard/widgets/status-good.svg" alt="">Resolved</span></td>
                       <td><time datetime="2026-11-21">21 Nov 2026</time></td>
                     </tr>
-                    <tr>
-                      <th scope="row"><button class="table-link" type="button" data-prototype-message="Support case details are not available in this static prototype.">CS-10433</button></th>
+                    <tr data-account-id="561957916">
+                      <th scope="row"><button class="table-link" type="button" disabled>CS-10433</button></th>
                       <td><span class="case-title">Update billing contact</span><span class="case-account">Speyer GmbH</span></td>
                       <td><span class="case-status"><img class="dashboard-icon status-icon" data-theme-asset="status-warning" src="./assets/dashboard/light/status-warning.svg" alt="">Waiting on support</span></td>
                       <td><time datetime="2026-11-20">20 Nov 2026</time></td>
                     </tr>
-                    <tr>
-                      <th scope="row"><button class="table-link" type="button" data-prototype-message="Support case details are not available in this static prototype.">CS-10398</button></th>
-                      <td><span class="case-title">Early termination quote</span><span class="case-account">Adventure Works</span></td>
+                    <tr data-account-id="561957914">
+                      <th scope="row"><button class="table-link" type="button" disabled>CS-10398</button></th>
+                      <td><span class="case-title">Early termination quote</span><span class="case-account">KST Data Inc. / Kyndryl Switzerland GmbH</span></td>
                       <td><span class="case-status"><img class="dashboard-icon status-icon" data-theme-asset="status-critical" src="./assets/dashboard/light/status-critical.svg" alt="">Closed</span></td>
                       <td><time datetime="2026-11-18">18 Nov 2026</time></td>
                     </tr>
                   </tbody>
                 </table>
               </div>
+              <p class="widget-summary" id="support-empty" hidden>No recent cases match the current account selection and search.</p>
               <p class="widget-footnote">Includes closed cases when recently updated. Cancelled cases are not shown.</p>
             </section>
 
@@ -298,25 +300,26 @@
                 <img class="dashboard-icon kpi-link-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt="">
               </div>
               <div class="request-totals" aria-label="All asset requests by type">
-                <button type="button" data-legacy-screen="purchase-requests" aria-label="4 Purchase requests">4 Purchase</button><span>6 Extension</span><span>7 Collection</span>
+                <button type="button" data-legacy-screen="purchase-requests" data-request-type="Purchase" aria-label="1 Purchase request">1 Purchase</button><span data-request-type="Extension">2 Extension</span><span data-request-type="Collection">2 Collection</span>
               </div>
               <div class="request-list-heading">
                 <h4>Last 5 Asset Requests</h4>
-                <p>Ordered by most recently updated <span aria-hidden="true">|</span> Showing 5 of 24 requests</p>
+                <p id="request-summary">Ordered by most recently updated <span aria-hidden="true">|</span> Showing 5 of 5 requests</p>
               </div>
               <div class="table-scroll detail-table-scroll">
                 <table class="detail-table request-table">
                   <caption class="sr-only">Five most recently updated asset requests</caption>
                   <thead><tr><th scope="col">Request and customer</th><th scope="col">Type</th><th scope="col">Last updated</th><th scope="col">Status</th></tr></thead>
-                  <tbody>
-                    <tr><th scope="row"><button class="table-link" type="button" data-prototype-message="Request details are not available in this static prototype.">Collection from warehouse</button><span class="case-account">Northstar Manufacturing Ltd</span></th><td>Collection</td><td><time datetime="2026-11-18">Nov 18, 2026</time></td><td>Closed</td></tr>
-                    <tr><th scope="row"><button class="table-link" type="button" data-legacy-screen="purchase-details">Purchase for Germany</button><span class="case-account">Speyer GmbH</span></th><td>Purchase</td><td><time datetime="2026-11-16">Nov 16, 2026</time></td><td>New</td></tr>
-                    <tr><th scope="row"><button class="table-link" type="button" data-prototype-message="Request details are not available in this static prototype.">Extend office equipment</button><span class="case-account">Northstar Manufacturing Ltd</span></th><td>Extension</td><td><time datetime="2026-11-12">Nov 12, 2026</time></td><td>In progress</td></tr>
-                    <tr><th scope="row"><button class="table-link" type="button" data-prototype-message="Request details are not available in this static prototype.">Collection from Berlin</button><span class="case-account">Speyer GmbH</span></th><td>Collection</td><td><time datetime="2026-11-10">Nov 10, 2026</time></td><td>Closed</td></tr>
-                    <tr><th scope="row"><button class="table-link" type="button" data-prototype-message="Request details are not available in this static prototype.">Extend warehouse lease</button><span class="case-account">Speyer GmbH</span></th><td>Extension</td><td><time datetime="2026-11-06">Nov 06, 2026</time></td><td>In progress</td></tr>
+                  <tbody id="request-rows">
+                    <tr data-account-id="561957912" data-request-type="Collection"><th scope="row"><button class="table-link" type="button" data-prototype-message="Request details are not available in this static prototype.">Collection from warehouse</button><span class="case-account">KST Data Inc.</span></th><td>Collection</td><td><time datetime="2026-11-18">Nov 18, 2026</time></td><td>Closed</td></tr>
+                    <tr data-account-id="561957916" data-request-type="Purchase"><th scope="row"><button class="table-link" type="button" data-legacy-screen="purchase-details">Purchase for Germany</button><span class="case-account">Speyer GmbH</span></th><td>Purchase</td><td><time datetime="2026-11-16">Nov 16, 2026</time></td><td>New</td></tr>
+                    <tr data-account-id="561957913" data-request-type="Extension"><th scope="row"><button class="table-link" type="button" data-prototype-message="Request details are not available in this static prototype.">Extend office equipment</button><span class="case-account">KST Data Inc.</span></th><td>Extension</td><td><time datetime="2026-11-12">Nov 12, 2026</time></td><td>In progress</td></tr>
+                    <tr data-account-id="561957916" data-request-type="Collection"><th scope="row"><button class="table-link" type="button" data-prototype-message="Request details are not available in this static prototype.">Collection from Berlin</button><span class="case-account">Speyer GmbH</span></th><td>Collection</td><td><time datetime="2026-11-10">Nov 10, 2026</time></td><td>Closed</td></tr>
+                    <tr data-account-id="561957914" data-request-type="Extension"><th scope="row"><button class="table-link" type="button" data-prototype-message="Request details are not available in this static prototype.">Extend warehouse lease</button><span class="case-account">KST Data Inc. / Kyndryl Switzerland GmbH</span></th><td>Extension</td><td><time datetime="2026-11-06">Nov 06, 2026</time></td><td>In progress</td></tr>
                   </tbody>
                 </table>
               </div>
+              <p class="widget-summary" id="request-empty" hidden>No recent requests match the current account selection and search.</p>
               <button class="dashboard-primary-button request-submit" type="button" data-prototype-message="Submitting an asset request is not available in this static prototype.">Submit an asset request</button>
             </section>
 
@@ -325,20 +328,21 @@
                 <h3 id="contracts-heading">Contracts and Documents</h3>
                 <img class="dashboard-icon kpi-link-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt="">
               </div>
-              <p class="widget-summary">Ordered by most recent <span aria-hidden="true">|</span> Showing 5 of 184 agreements</p>
+              <p class="widget-summary" id="contracts-summary">Ordered by most recent <span aria-hidden="true">|</span> Showing 5 of 184 agreements</p>
               <div class="table-scroll detail-table-scroll">
                 <table class="detail-table contract-documents-table">
                   <caption class="sr-only">Five most recently booked contracts and their documents</caption>
                   <thead><tr><th scope="col">Contract and customer</th><th scope="col">Contract dates</th><th scope="col">Documents</th></tr></thead>
-                  <tbody>
-                    <tr><th scope="row"><span class="contract-identifier"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">FS-2026-01842</button><button class="contract-details-button" type="button" aria-label="View contract details for FS-2026-01842" data-prototype-message="Contract details are not available in this static prototype."><img src="./assets/dashboard/widgets/contract-details.svg" alt=""></button></span><span class="case-account">Northstar Manufacturing Ltd</span></th><td><span class="contract-date-range"><time datetime="2026-10-18">Oct 18, 2026</time> → <time datetime="2029-11-17">Nov 17, 2029</time><img src="./assets/dashboard/widgets/date-range.svg" alt=""></span></td><td><button class="documents-button" type="button" data-prototype-message="Document viewing is not available in this static prototype.">View documents</button></td></tr>
-                    <tr><th scope="row"><span class="contract-identifier"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">FS-2026-01839</button><button class="contract-details-button" type="button" aria-label="View contract details for FS-2026-01839" data-prototype-message="Contract details are not available in this static prototype."><img src="./assets/dashboard/widgets/contract-details.svg" alt=""></button></span><span class="case-account">Speyer GmbH</span></th><td><span class="contract-date-range"><time datetime="2026-10-18">Oct 18, 2026</time> → <time datetime="2029-11-17">Nov 17, 2029</time><img src="./assets/dashboard/widgets/date-range.svg" alt=""></span></td><td><button class="documents-button" type="button" data-prototype-message="Document viewing is not available in this static prototype.">View documents</button></td></tr>
-                    <tr><th scope="row"><span class="contract-identifier"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">FS-2026-01831</button><button class="contract-details-button" type="button" aria-label="View contract details for FS-2026-01831" data-prototype-message="Contract details are not available in this static prototype."><img src="./assets/dashboard/widgets/contract-details.svg" alt=""></button></span><span class="case-account">Northstar Manufacturing Ltd</span></th><td><span class="contract-date-range"><time datetime="2026-10-18">Oct 18, 2026</time> → <time datetime="2029-11-11">Nov 11, 2029</time><img src="./assets/dashboard/widgets/date-range.svg" alt=""></span></td><td><button class="documents-button" type="button" data-prototype-message="Document viewing is not available in this static prototype.">View documents</button></td></tr>
-                    <tr><th scope="row"><span class="contract-identifier"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">FS-2026-01824</button><button class="contract-details-button" type="button" aria-label="View contract details for FS-2026-01824" data-prototype-message="Contract details are not available in this static prototype."><img src="./assets/dashboard/widgets/contract-details.svg" alt=""></button></span><span class="case-account">Speyer GmbH</span></th><td><span class="contract-date-range"><time datetime="2026-10-18">Oct 18, 2026</time> → <time datetime="2029-11-12">Nov 12, 2029</time><img src="./assets/dashboard/widgets/date-range.svg" alt=""></span></td><td><button class="documents-button" type="button" data-prototype-message="Document viewing is not available in this static prototype.">View documents</button></td></tr>
-                    <tr><th scope="row"><span class="contract-identifier"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">FS-2026-01817</button><button class="contract-details-button" type="button" aria-label="View contract details for FS-2026-01817" data-prototype-message="Contract details are not available in this static prototype."><img src="./assets/dashboard/widgets/contract-details.svg" alt=""></button></span><span class="case-account">Speyer GmbH</span></th><td><span class="contract-date-range"><time datetime="2026-10-18">Oct 18, 2026</time> → <time datetime="2029-11-21">Nov 21, 2029</time><img src="./assets/dashboard/widgets/date-range.svg" alt=""></span></td><td><button class="documents-button" type="button" data-prototype-message="Document viewing is not available in this static prototype.">View documents</button></td></tr>
+                  <tbody id="contract-document-rows">
+                    <tr data-account-id="561957912"><th scope="row"><span class="contract-identifier"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">FS-2026-01842</button><button class="contract-details-button" type="button" aria-label="View contract details for FS-2026-01842" data-prototype-message="Contract details are not available in this static prototype."><img src="./assets/dashboard/widgets/contract-details.svg" alt=""></button></span><span class="case-account">KST Data Inc.</span></th><td><span class="contract-date-range"><time datetime="2026-10-18">Oct 18, 2026</time> → <time datetime="2029-11-17">Nov 17, 2029</time><img src="./assets/dashboard/widgets/date-range.svg" alt=""></span></td><td><button class="documents-button" type="button" data-prototype-message="Document viewing is not available in this static prototype.">View documents</button></td></tr>
+                    <tr data-account-id="561957916"><th scope="row"><span class="contract-identifier"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">FS-2026-01839</button><button class="contract-details-button" type="button" aria-label="View contract details for FS-2026-01839" data-prototype-message="Contract details are not available in this static prototype."><img src="./assets/dashboard/widgets/contract-details.svg" alt=""></button></span><span class="case-account">Speyer GmbH</span></th><td><span class="contract-date-range"><time datetime="2026-10-18">Oct 18, 2026</time> → <time datetime="2029-11-17">Nov 17, 2029</time><img src="./assets/dashboard/widgets/date-range.svg" alt=""></span></td><td><button class="documents-button" type="button" data-prototype-message="Document viewing is not available in this static prototype.">View documents</button></td></tr>
+                    <tr data-account-id="561957913"><th scope="row"><span class="contract-identifier"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">FS-2026-01831</button><button class="contract-details-button" type="button" aria-label="View contract details for FS-2026-01831" data-prototype-message="Contract details are not available in this static prototype."><img src="./assets/dashboard/widgets/contract-details.svg" alt=""></button></span><span class="case-account">KST Data Inc.</span></th><td><span class="contract-date-range"><time datetime="2026-10-18">Oct 18, 2026</time> → <time datetime="2029-11-11">Nov 11, 2029</time><img src="./assets/dashboard/widgets/date-range.svg" alt=""></span></td><td><button class="documents-button" type="button" data-prototype-message="Document viewing is not available in this static prototype.">View documents</button></td></tr>
+                    <tr data-account-id="561957916"><th scope="row"><span class="contract-identifier"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">FS-2026-01824</button><button class="contract-details-button" type="button" aria-label="View contract details for FS-2026-01824" data-prototype-message="Contract details are not available in this static prototype."><img src="./assets/dashboard/widgets/contract-details.svg" alt=""></button></span><span class="case-account">Speyer GmbH</span></th><td><span class="contract-date-range"><time datetime="2026-10-18">Oct 18, 2026</time> → <time datetime="2029-11-12">Nov 12, 2029</time><img src="./assets/dashboard/widgets/date-range.svg" alt=""></span></td><td><button class="documents-button" type="button" data-prototype-message="Document viewing is not available in this static prototype.">View documents</button></td></tr>
+                    <tr data-account-id="561957914"><th scope="row"><span class="contract-identifier"><button class="table-link" type="button" data-prototype-message="Contract details are not available in this static prototype.">FS-2026-01817</button><button class="contract-details-button" type="button" aria-label="View contract details for FS-2026-01817" data-prototype-message="Contract details are not available in this static prototype."><img src="./assets/dashboard/widgets/contract-details.svg" alt=""></button></span><span class="case-account">KST Data Inc. / Kyndryl Switzerland GmbH</span></th><td><span class="contract-date-range"><time datetime="2026-10-18">Oct 18, 2026</time> → <time datetime="2029-11-21">Nov 21, 2029</time><img src="./assets/dashboard/widgets/date-range.svg" alt=""></span></td><td><button class="documents-button" type="button" data-prototype-message="Document viewing is not available in this static prototype.">View documents</button></td></tr>
                   </tbody>
                 </table>
               </div>
+              <p class="widget-summary" id="contracts-empty" hidden>No recent contracts match the current account selection and search.</p>
             </section>
 
             <section class="workspace-card invoicing-card" id="widget-invoicing" data-widget-card data-widget-id="invoicing" aria-labelledby="invoicing-heading">
@@ -392,6 +396,42 @@
             </section>
           </div>
         </section>
+        </main>
+        <main class="cases-content" id="cases-content" tabindex="-1" aria-labelledby="cases-heading" data-node-id="8253:44565" hidden>
+          <h1 id="cases-heading" tabindex="-1">My Cases</h1>
+          <p>Eligible support cases across all accounts, updated within the last six months.</p>
+          <div class="cases-toolbar">
+            <label class="cases-search">
+              <img src="./assets/cases/search.svg" alt="">
+              <span class="sr-only">Search cases</span>
+              <input id="cases-search" type="search" placeholder="Search" autocomplete="off" aria-controls="cases-rows">
+            </label>
+            <div class="cases-filters" role="group" aria-label="Case status">
+              <button type="button" data-case-status="all" aria-pressed="true">All</button>
+              <button type="button" data-case-status="active" aria-pressed="false">Active</button>
+              <button type="button" data-case-status="closed" aria-pressed="false">Closed</button>
+            </div>
+            <button class="dashboard-primary-button cases-new" type="button" data-prototype-message="Starting a new case is not available in this static prototype."><img src="./assets/cases/new-case.svg" alt="">Start a new case</button>
+          </div>
+          <div class="cases-table-scroll" role="region" aria-label="Support cases table" tabindex="0">
+            <table class="cases-table">
+              <caption class="sr-only">Eligible support cases, ordered by most recently updated. Case details are not available in this prototype.</caption>
+              <colgroup><col><col><col><col><col><col><col></colgroup>
+              <thead><tr><th scope="col">Case number</th><th scope="col">Case title</th><th scope="col">Account</th><th scope="col">Status</th><th scope="col">Last updated</th><th scope="col">Rate</th><th scope="col">Created on</th></tr></thead>
+              <tbody id="cases-rows"></tbody>
+            </table>
+          </div>
+          <p id="cases-empty" hidden>No cases match your search and status filter.</p>
+          <div class="cases-footer">
+            <p id="cases-summary"></p>
+            <label class="cases-page-size">Items per page<span class="cases-select"><select id="cases-page-size"><option>5</option><option>10</option><option selected>20</option></select><img src="./assets/cases/down.svg" alt=""></span></label>
+            <nav class="cases-pagination" aria-label="Cases pagination">
+              <button id="cases-previous" type="button" aria-label="Previous cases page" disabled><img src="./assets/cases/previous.svg" alt=""></button>
+              <span id="cases-pages"></span>
+              <button id="cases-next" type="button" aria-label="Next cases page" disabled><img src="./assets/cases/next.svg" alt=""></button>
+            </nav>
+          </div>
+          <p class="sr-only" id="cases-status" role="status" aria-live="polite" aria-atomic="true"></p>
         </main>
       </div>
     </div>

@@ -44,6 +44,7 @@ test('legacy screenshot destinations fill the viewport and return keyboard focus
   await openShell(page);
   const dashboardTitle = await page.title();
   const destinations = [
+    ['[data-legacy-screen="active-contracts"]', 'active-contracts.jpg'],
     ['#widget-leasing [data-legacy-screen="purchase-requests"]', 'A- Clicks on Purchase - filter button.png'],
     ['#widget-leasing [data-legacy-screen="purchase-details"]', 'B- Purchase lease request.png'],
     ['#widget-contracts .documents-button', 'Widget Contract and Documents - view document.png'],
@@ -85,6 +86,174 @@ test('legacy screenshot destinations fill the viewport and return keyboard focus
   await context.close();
 });
 
+test('My Cases opens from Support, filters sample cases and paginates without enabling case details', async () => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  await page.goto(url);
+  await openShell(page);
+  assert.equal(await page.locator('#support-rows button:disabled').count(), 5);
+  await page.getByRole('link', { name: 'View all support cases' }).click();
+  assert.equal(await page.locator('#main-content').isHidden(), true);
+  assert.equal(await page.getByRole('main').count(), 1);
+  assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), 'My Cases');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'cases-heading');
+  assert.equal(await page.title(), 'My Cases | HPE Financial Services Portal');
+  assert.equal(await page.locator('.skip-link').getAttribute('href'), '#cases-content');
+  assert.equal(await page.locator('.dashboard-rail [data-page="support"]').getAttribute('aria-current'), 'page');
+  assert.equal(await page.locator('#cases-rows tr').count(), 10);
+  assert.equal(await page.locator('#cases-summary').textContent(), 'Showing 1-10 of 10 items');
+  assert.equal(await page.locator('#cases-rows a, #cases-rows button').count(), 0);
+  assert.equal(await page.locator('#cases-next').isDisabled(), true);
+
+  await page.getByRole('button', { name: 'Active', exact: true }).click();
+  assert.equal(await page.locator('#cases-rows tr').count(), 8);
+  assert.equal(await page.getByRole('button', { name: 'Active', exact: true }).getAttribute('aria-pressed'), 'true');
+  await page.getByRole('button', { name: 'Closed', exact: true }).click();
+  assert.equal(await page.locator('#cases-rows tr').count(), 2);
+  assert.deepEqual(await page.locator('#cases-rows td:nth-child(4)').allTextContents(), ['Resolved', 'Closed']);
+  assert.deepEqual(await page.locator('.cases-rating .sr-only').allTextContents(), ['Rated 5 out of 5', 'Not yet rated']);
+  await page.getByRole('searchbox', { name: 'Search cases' }).fill('northstar');
+  assert.equal(await page.locator('#cases-empty').isVisible(), true);
+  assert.equal(await page.locator('#cases-summary').textContent(), 'Showing 0-0 of 0 items');
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  assert.equal(await page.locator('#cases-rows tr').count(), 2);
+  await page.getByRole('searchbox', { name: 'Search cases' }).fill(' cs-104298 ');
+  assert.equal(await page.locator('#cases-rows tr').count(), 1);
+  await page.waitForFunction(() => document.querySelector('#cases-status').textContent === '1 case found. Showing 1-1 of 1 items.');
+  await page.getByRole('searchbox', { name: 'Search cases' }).fill('');
+  await page.getByLabel('Items per page').selectOption('5');
+  assert.equal(await page.locator('#cases-rows tr').count(), 5);
+  assert.equal(await page.locator('#cases-summary').textContent(), 'Showing 1-5 of 10 items');
+  await page.getByRole('button', { name: 'Next cases page' }).click();
+  assert.equal(await page.locator('#cases-rows th').first().textContent(), 'CS-104312');
+  assert.equal(await page.locator('#cases-summary').textContent(), 'Showing 6-10 of 10 items');
+  assert.equal(await page.getByRole('button', { name: 'Page 2', exact: true }).evaluate(button => button === document.activeElement), true);
+  await page.getByRole('button', { name: 'Previous cases page' }).click();
+  assert.equal(await page.getByRole('button', { name: 'Page 1', exact: true }).evaluate(button => button === document.activeElement), true);
+  await page.getByRole('button', { name: 'Page 2', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.getByRole('button', { name: 'Page 2', exact: true }).evaluate(button => button === document.activeElement), true);
+  await page.getByRole('button', { name: 'Closed', exact: true }).click();
+  assert.equal(await page.locator('#cases-summary').textContent(), 'Showing 1-2 of 2 items');
+  await page.getByRole('button', { name: 'Start a new case' }).click();
+  assert.match(await page.locator('#dashboard-status').textContent(), /Starting a new case is not available/);
+  await page.close();
+});
+
+test('My Cases navigation preserves dashboard selection and protects unsaved widget changes', async () => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  await page.goto(url);
+  await openShell(page);
+  await page.locator('#account-selector-trigger').click();
+  await page.locator('#clear-account-selection').click();
+  await page.locator('#account-checkbox-561957916').check();
+  await page.locator('#apply-account-selection').click();
+  await page.getByRole('link', { name: 'View all support cases' }).click();
+  await page.locator('.skip-link').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'cases-content');
+  await page.locator('.dashboard-rail [data-page="home"]').click();
+  assert.equal(await page.locator('#active-contracts-value').textContent(), '16');
+  assert.equal(await page.locator('#support-rows tr:visible').count(), 1);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'main-heading');
+  await page.goBack();
+  assert.equal(await page.locator('#cases-content').isVisible(), true);
+  await page.goForward();
+  assert.equal(await page.locator('#main-content').isVisible(), true);
+
+  await page.locator('#manage-widgets-trigger').click();
+  await page.locator('#widget-toggle-invoicing').uncheck();
+  await page.locator('.dashboard-rail [data-page="support"]').click();
+  assert.equal(await page.locator('#widget-discard-dialog').isVisible(), true);
+  assert.equal(await page.locator('#cases-content').isHidden(), true);
+  await page.locator('#widget-discard-keep').click();
+  assert.equal(await page.locator('#widget-toggle-invoicing').isChecked(), false);
+  await page.locator('.dashboard-rail [data-page="support"]').click();
+  await page.locator('#widget-discard-confirm').click();
+  assert.equal(await page.locator('#cases-content').isVisible(), true);
+  assert.equal(await page.locator('#manage-widgets-panel').isVisible(), false);
+  await page.getByRole('link', { name: 'HPE Financial Services dashboard' }).click();
+  assert.equal(await page.locator('#widget-invoicing').isVisible(), true);
+  assert.equal(await page.locator('#active-contracts-value').textContent(), '16');
+
+  await page.locator('#manage-widgets-trigger').click();
+  await page.locator('#widget-toggle-invoicing').uncheck();
+  await page.goBack();
+  assert.equal(await page.locator('#widget-discard-dialog').isVisible(), true);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => location.hash), '#home');
+  assert.equal(await page.locator('#main-content').isVisible(), true);
+  assert.equal(await page.locator('#widget-toggle-invoicing').isChecked(), false);
+  await page.locator('.dashboard-rail [data-page="support"]').click();
+  await page.locator('#widget-discard-confirm').click();
+  await page.getByRole('link', { name: 'HPE Financial Services dashboard' }).click();
+  await page.locator('#manage-widgets-trigger').click();
+  await page.locator('#widget-toggle-invoicing').uncheck();
+  await page.goBack();
+  assert.equal(await page.locator('#widget-discard-dialog').isVisible(), true);
+  const historyLength = await page.evaluate(() => history.length);
+  await page.locator('#widget-discard-confirm').click();
+  assert.equal(await page.locator('#cases-content').isVisible(), true);
+  assert.equal(await page.evaluate(() => location.hash), '#support');
+  assert.equal(await page.evaluate(() => history.length), historyLength);
+  await page.close();
+});
+
+test('My Cases is accessible in both themes and scrolls only its table at narrow widths', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(url);
+  await openShell(page);
+  await page.locator('.dashboard-rail [data-page="support"]').click();
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+    assert.deepEqual((await new AxeBuilder({ page }).analyze()).violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), [], theme);
+    for (const width of [1440, 320]) {
+      await page.setViewportSize({ width, height: 960 });
+      const geometry = await page.evaluate(async () => {
+        await document.fonts.ready;
+        const table = document.querySelector('.cases-table-scroll');
+        return {
+          viewport: document.documentElement.clientWidth,
+          body: document.documentElement.scrollWidth,
+          tableScrollable: table.scrollWidth > table.clientWidth,
+          assets: [...document.querySelectorAll('#cases-content img')].map(image => ({
+            path: new URL(image.src).pathname,
+            decoded: image.complete && image.naturalWidth > 0,
+            width: image.getBoundingClientRect().width,
+            height: image.getBoundingClientRect().height,
+          })),
+        };
+      });
+      assert.equal(geometry.body, geometry.viewport, `${theme}, ${width}px body reflow`);
+      if (width === 320) {
+        assert.equal(geometry.tableScrollable, true);
+        await page.locator('.cases-table-scroll').focus();
+        await page.keyboard.press('ArrowRight');
+        await page.waitForFunction(() => document.querySelector('.cases-table-scroll').scrollLeft > 0);
+      }
+      assert.equal(geometry.assets.length, 5);
+      for (const asset of geometry.assets) {
+        const size = /previous|next/.test(asset.path) ? 14 : 16;
+        assert.deepEqual({ decoded: asset.decoded, width: asset.width, height: asset.height }, { decoded: true, width: size, height: size }, asset.path);
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 960 });
+    const clippedCells = await page.locator('.cases-table').evaluate(table => {
+      const cells = [...table.querySelectorAll('th, td')];
+      cells.forEach(cell => {
+        const style = getComputedStyle(cell);
+        cell.style.fontSize = `${parseFloat(style.fontSize) * 2}px`;
+        cell.style.lineHeight = `${parseFloat(style.lineHeight) * 2}px`;
+      });
+      const clipped = cells.filter(cell => cell.scrollWidth > cell.clientWidth || cell.scrollHeight > cell.clientHeight).map(cell => cell.textContent);
+      cells.forEach(cell => { cell.style.removeProperty('font-size'); cell.style.removeProperty('line-height'); });
+      return clipped;
+    });
+    assert.deepEqual(clippedCells, [], `${theme}, 200% table text remains readable`);
+  }
+  await context.close();
+});
+
 test('end-of-lease Purchase opens asset selection and restores the agreement action trigger', async () => {
   const page = await browser.newPage({ reducedMotion: 'reduce' });
   await page.goto(url);
@@ -113,12 +282,12 @@ test('missing legacy images expose an error and keep a working return control', 
   await page.route('**/assets/legacy/**', route => route.fulfill({ status: 404, body: 'Not found' }));
   await page.goto(url);
   await openShell(page);
-  await page.getByRole('button', { name: '4 Purchase requests' }).click();
+  await page.getByRole('button', { name: '1 Purchase request', exact: true }).click();
   await page.locator('#legacy-screen-error').waitFor({ state: 'visible' });
   assert.match(await page.getByRole('alert').textContent(), /could not be loaded/);
   assert.equal(await page.locator('#legacy-screen-image').isVisible(), false);
   await page.locator('#legacy-screen-close').click();
-  assert.equal(await page.getByRole('button', { name: '4 Purchase requests' }).evaluate(button => button === document.activeElement), true);
+  assert.equal(await page.getByRole('button', { name: '1 Purchase request', exact: true }).evaluate(button => button === document.activeElement), true);
   await page.close();
 });
 
@@ -224,6 +393,14 @@ test('Figma login is the initial screen and matches the desktop frame geometry',
     return { header: box('.login-header'), main: box('.login-main'), visual: box('.login-visual') };
   });
   assert.deepEqual(centeredDesktop, { header: { x: 192, width: 1536 }, main: { x: 192, width: 1536 }, visual: { x: 192, width: 744 } });
+  await page.setViewportSize({ width: 2560, height: 1080 });
+  assert.deepEqual(await page.evaluate(() => {
+    const box = selector => {
+      const { x, width } = document.querySelector(selector).getBoundingClientRect();
+      return { x, width };
+    };
+    return { header: box('.login-header'), main: box('.login-main'), visual: box('.login-visual') };
+  }), { header: { x: 512, width: 1536 }, main: { x: 512, width: 1536 }, visual: { x: 512, width: 744 } });
   await page.close();
 });
 
@@ -250,6 +427,8 @@ test('login keeps its media proportions and all copy visible in short viewports'
         footerAfterContent: rect('.login-footer').top >= Math.max(visual.bottom, rect('.login-actions').bottom),
         videoFits: video.width === visual.width && video.height === visual.height,
         ratio: visual.width / visual.height,
+        brandLeft: rect('.login-brand').left,
+        visualLeft: visual.left,
         scrollWidth: document.documentElement.scrollWidth,
         viewportWidth: document.documentElement.clientWidth,
       };
@@ -258,6 +437,7 @@ test('login keeps its media proportions and all copy visible in short viewports'
     assert.equal(layout.headingFits, true, JSON.stringify(viewport));
     assert.equal(layout.footerAfterContent, true, JSON.stringify(viewport));
     assert.equal(layout.videoFits, true, JSON.stringify(viewport));
+    assert.equal(layout.brandLeft, layout.visualLeft, JSON.stringify(viewport));
     assert.ok(layout.scrollWidth <= layout.viewportWidth, JSON.stringify(viewport));
     if (viewport.width >= 1440) assert.ok(Math.abs(layout.ratio - 744 / 688) < 0.001);
     await page.getByRole('button', { name: 'Sign in' }).scrollIntoViewIfNeeded();
@@ -271,7 +451,7 @@ test('login keeps its media proportions and all copy visible in short viewports'
 });
 
 test('sign-in is a static transition and the active rail badge is gray and accessible', async () => {
-  const page = await browser.newPage();
+  const page = await browser.newPage({ reducedMotion: 'no-preference' });
   await page.goto(url);
   await page.waitForFunction(() => !document.querySelector('#login-video').paused, null, { timeout: 10000 });
   await page.getByRole('button', { name: 'Register' }).click();
@@ -283,15 +463,20 @@ test('sign-in is a static transition and the active rail badge is gray and acces
   assert.equal(await page.title(), 'Dashboard | HPE Financial Services Portal');
   assert.equal(await page.locator('.skip-link').getAttribute('href'), '#main-content');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'main-heading');
+  assert.equal(await page.locator('#home-link').getAttribute('aria-current'), 'page');
+  assert.equal(await page.locator('#home-link').evaluate(link => link.classList.contains('is-active')), true);
+  assert.equal(await page.locator('.dashboard-rail [aria-current]').count(), 1);
   const titleStyles = await page.evaluate(() => [...document.querySelectorAll('#shell h1, #shell h2, #shell h3, #shell .brand, #shell .eyebrow, #shell .nav-label, .login-tagline')].map(element => ({
     family: getComputedStyle(element).fontFamily,
     weight: getComputedStyle(element).fontWeight,
   })));
   assert.ok(titleStyles.every(style => style.family.startsWith('"HPE Graphik", Arial, sans-serif') && style.weight === '500'));
-  const active = page.getByRole('button', { name: 'Contracts and documents, 2 notifications' });
-  const activeStyle = await active.evaluate(button => ({
-    background: getComputedStyle(button).backgroundColor,
-    shadow: getComputedStyle(button).boxShadow,
+  const menu = page.getByRole('button', { name: 'Contracts and documents, 2 notifications' });
+  const active = page.locator('#home-link');
+  assert.equal(await menu.getAttribute('aria-current'), null);
+  await menu.click();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#home-link')).backgroundColor === 'rgba(0, 0, 0, 0.04)');
+  const menuState = await menu.evaluate(button => ({
     current: button.getAttribute('aria-current'),
     expanded: button.getAttribute('aria-expanded'),
     badge: button.querySelector('.nav-badge')?.textContent,
@@ -302,15 +487,21 @@ test('sign-in is a static transition and the active rail badge is gray and acces
       return { x: x - buttonBox.x, y: y - buttonBox.y, width, height };
     })(),
   }));
+  const activeStyle = await active.evaluate(button => ({
+    background: getComputedStyle(button).backgroundColor,
+    shadow: getComputedStyle(button).boxShadow,
+    current: button.getAttribute('aria-current')
+  }));
   assert.equal(activeStyle.background, 'rgba(0, 0, 0, 0.04)');
   assert.match(activeStyle.shadow, /2px.*inset/);
-  assert.equal(activeStyle.current, 'location');
-  assert.equal(activeStyle.expanded, 'false');
-  assert.equal(activeStyle.badge, '2');
-  assert.equal(activeStyle.badgeHiddenFromAT, 'true');
-  assert.deepEqual(activeStyle.badgeBox, { x: 28, y: -2, width: 18, height: 18 });
+  assert.equal(activeStyle.current, 'page');
+  assert.equal(menuState.current, null);
+  assert.equal(menuState.expanded, 'true');
+  assert.equal(menuState.badge, '2');
+  assert.equal(menuState.badgeHiddenFromAT, 'true');
+  assert.deepEqual(menuState.badgeBox, { x: 28, y: -2, width: 18, height: 18 });
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-section="contracts-documents"]')).backgroundColor === 'rgba(255, 255, 255, 0.06)');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#home-link')).backgroundColor === 'rgba(255, 255, 255, 0.06)');
   await page.waitForFunction(() => [...document.querySelectorAll('[data-theme-asset]')].every(image => image.complete && image.naturalWidth > 0));
   assert.equal(await active.evaluate(button => getComputedStyle(button).backgroundColor), 'rgba(255, 255, 255, 0.06)');
   assert.equal(await page.locator('#theme-toggle').getAttribute('aria-pressed'), 'true');
@@ -320,44 +511,282 @@ test('sign-in is a static transition and the active rail badge is gray and acces
   await page.close();
 });
 
-test('dashboard header and content share a centered 1536px max-width container', async () => {
+test('full page layout fills the app frame with responsive gutters and fluid grids', async () => {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   await page.goto(url);
   await openShell(page);
 
-  const desktop = await page.evaluate(() => {
-    const box = selector => {
-      const { x, width } = document.querySelector(selector).getBoundingClientRect();
-      return { x, width };
-    };
-    return {
-      rail: box('.dashboard-rail'),
-      frame: box('.app-frame'),
-      header: box('.dashboard-header'),
-      content: box('.dashboard-content'),
-    };
-  });
-  assert.equal(desktop.header.width, 1536);
-  assert.equal(desktop.content.width, 1536);
-  assert.equal(desktop.header.x, desktop.content.x);
-  assert.equal(desktop.header.x, desktop.rail.width + (desktop.frame.width - 1536) / 2);
+  for (const [width, padding, columns] of [[320, 12, 1], [576, 12, 1], [577, 24, 1], [1080, 24, 2], [1081, 48, 2], [1280, 48, 2], [1920, 48, 4], [2560, 48, 4]]) {
+    await page.setViewportSize({ width, height: 960 });
+    const layout = await page.evaluate(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      const frame = box('.app-frame');
+      const header = box('.dashboard-header');
+      const content = box('.dashboard-content');
+      const brand = box('.dashboard-brand');
+      const heading = box('#main-heading');
+      const kpi = document.querySelector('.kpi-grid');
+      const widgets = document.querySelector('.workspace-grid');
+      return {
+        frame: { x: frame.x, width: frame.width },
+        header: { x: header.x, width: header.width },
+        content: { x: content.x, width: content.width },
+        brandLeft: brand.left,
+        headingLeft: heading.left,
+        kpiColumns: getComputedStyle(kpi).gridTemplateColumns.split(' ').length,
+        widgetColumns: getComputedStyle(widgets).gridTemplateColumns.split(' ').length,
+        pageWidth: document.documentElement.scrollWidth,
+        viewportWidth: document.documentElement.clientWidth,
+      };
+    });
+    assert.deepEqual(layout.header, layout.frame, `header at ${width}`);
+    assert.deepEqual(layout.content, layout.frame, `content at ${width}`);
+    assert.equal(layout.brandLeft, layout.frame.x + padding, `header padding at ${width}`);
+    assert.equal(layout.headingLeft, layout.frame.x + padding, `content padding at ${width}`);
+    assert.equal(layout.kpiColumns, columns, `KPI columns at ${width}`);
+    assert.equal(layout.widgetColumns, Math.min(columns, 2), `widget columns at ${width}`);
+    assert.ok(layout.pageWidth <= layout.viewportWidth, `overflow at ${width}`);
+    const lease = await page.locator('#lease-rows tr').first().evaluate(row => {
+      const status = row.querySelector('.contract-status').getBoundingClientRect();
+      const maturity = row.querySelector('time').getBoundingClientRect();
+      return status.right <= maturity.left || maturity.right <= status.left || status.bottom <= maturity.top || maturity.bottom <= status.top;
+    });
+    assert.ok(lease, `lease status and maturity must not overlap at ${width}`);
+  }
 
-  await page.setViewportSize({ width: 320, height: 800 });
-  const mobile = await page.evaluate(() => {
+  await page.setViewportSize({ width: 1920, height: 960 });
+  const frameWidth = await page.locator('.app-frame').evaluate(element => element.getBoundingClientRect().width);
+  await page.locator('#manage-widgets-trigger').click();
+  await page.waitForFunction(() => !document.querySelector('#manage-widgets-panel').inert);
+  const pushed = await page.evaluate(() => {
+    const frame = document.querySelector('.app-frame').getBoundingClientRect();
     const header = document.querySelector('.dashboard-header').getBoundingClientRect();
     const content = document.querySelector('.dashboard-content').getBoundingClientRect();
-    return {
-      header: { x: header.x, width: header.width },
-      content: { x: content.x, width: content.width },
-      pageWidth: document.documentElement.scrollWidth,
-      viewportWidth: document.documentElement.clientWidth,
-    };
+    const panel = document.querySelector('#manage-widgets-panel').getBoundingClientRect();
+    return { frameWidth: frame.width, headerWidth: header.width, contentWidth: content.width, frameRight: frame.right, panelLeft: panel.left };
   });
-  assert.ok(mobile.header.width < 1536);
-  assert.equal(mobile.header.x, mobile.content.x);
-  assert.equal(mobile.header.width, mobile.content.width);
-  assert.ok(mobile.pageWidth <= mobile.viewportWidth);
+  assert.ok(pushed.frameWidth < frameWidth);
+  assert.equal(pushed.headerWidth, pushed.frameWidth);
+  assert.equal(pushed.contentWidth, pushed.frameWidth);
+  assert.ok(pushed.frameRight < pushed.panelLeft);
   await page.close();
+});
+
+test('panel content and app frame move together in both directions', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  await page.goto(url);
+  await openShell(page);
+
+  for (const [trigger, panel, content] of [
+    ['#nav-toggle', '#local-nav', '.local-header'],
+    ['#manage-widgets-trigger', '#manage-widgets-panel', '.widget-manager__header'],
+  ]) {
+    const sampleMidpoint = async () => page.evaluate(async ({ panel, content }) => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const shell = document.querySelector('#shell');
+      const element = document.querySelector(panel);
+      const animations = [
+        shell.getAnimations().find(animation => animation.transitionProperty === 'grid-template-columns'),
+        element.getAnimations().find(animation => animation.transitionProperty === 'translate'),
+      ];
+      if (animations.some(animation => !animation)) throw new Error('Expected simultaneous grid and panel transitions');
+      for (const animation of animations) {
+        animation.pause();
+        animation.currentTime = 225;
+      }
+      const frame = document.querySelector('.app-frame').getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+      const child = element.querySelector(content).getBoundingClientRect();
+      return { frameLeft: frame.left, frameRight: frame.right, left: box.left, right: box.right, width: box.width, contentOffset: child.left - box.left };
+    }, { panel, content });
+    const finish = () => page.evaluate(() => document.getAnimations().forEach(animation => animation.finish()));
+    const click = () => page.locator(trigger).evaluate(element => { element.focus(); element.click(); });
+    await click();
+    const opening = await sampleMidpoint();
+    await finish();
+    await page.waitForFunction(selector => !document.querySelector(selector).inert, panel);
+    await click();
+    const closing = await sampleMidpoint();
+    assert.ok(Math.abs(opening.width - closing.width) < 1, panel);
+    assert.ok(Math.abs(opening.contentOffset - closing.contentOffset) < 1, panel);
+    if (panel === '#local-nav') {
+      assert.ok(opening.frameLeft > 56 && opening.frameLeft < 320);
+      assert.ok(Math.abs(opening.right - opening.frameLeft) < 1);
+      assert.ok(Math.abs(closing.right - closing.frameLeft) < 1);
+    } else {
+      assert.ok(opening.frameRight > 1044 && opening.frameRight < 1440);
+      assert.ok(opening.left >= opening.frameRight && opening.left - opening.frameRight <= 12);
+      assert.ok(closing.left >= closing.frameRight && closing.left - closing.frameRight <= 12);
+    }
+    await finish();
+    await page.locator(panel).waitFor({ state: 'hidden' });
+  }
+  await page.close();
+});
+
+test('KPI rows balance visible cards based on available frame width', async () => {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 960 }, reducedMotion: 'reduce' });
+  await page.goto(url);
+  await openShell(page);
+
+  for (const panelOpen of [false, true]) {
+    if (panelOpen) await page.locator('#manage-widgets-trigger').click();
+    for (const width of [320, 1280, 1338, 1450, 1600, 1735, 1736, 1920, 2560]) {
+      await page.setViewportSize({ width, height: 960 });
+      for (const count of [1, 2, 3, 4]) {
+        await page.locator('.kpi-card').evaluateAll((cards, visible) => cards.forEach((card, index) => {
+          card.hidden = index >= visible;
+        }), count);
+        const layout = await page.locator('.kpi-grid').evaluate(grid => {
+          const rect = grid.getBoundingClientRect();
+          const cards = [...grid.querySelectorAll('.kpi-card:not([hidden])')].map(card => {
+            const box = card.getBoundingClientRect();
+            return { left: box.left, right: box.right, top: box.top, width: box.width };
+          });
+          return { width: rect.width, left: rect.left, right: rect.right, columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length, cards, overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth };
+        });
+        const available = layout.width;
+        const expectedColumns = count === 4 && available >= 1584 ? 4
+          : count === 3 && available >= 1184 ? 3
+            : count >= 2 && available >= 784 ? 2 : 1;
+        const label = `${count} KPIs at ${width}px, panel ${panelOpen ? 'open' : 'closed'}`;
+        assert.equal(layout.columns, expectedColumns, label);
+        assert.equal(layout.overflow, false, label);
+        const firstRowCount = layout.cards.filter(card => card.top === layout.cards[0].top).length;
+        assert.equal(firstRowCount, Math.min(expectedColumns, count), label);
+        if (count === 3 && expectedColumns === 2) {
+          assert.ok(Math.abs(layout.cards[2].left - layout.left) < 1, label);
+          assert.ok(Math.abs(layout.cards[2].right - layout.right) < 1, label);
+        }
+      }
+    }
+  }
+  await page.setViewportSize({ width: 1920, height: 960 });
+  await page.locator('.kpi-card').evaluateAll(cards => cards.forEach((card, index) => {
+    card.hidden = index === 1;
+  }));
+  assert.equal(await page.locator('.kpi-grid').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length), 3);
+  await page.close();
+});
+
+test('a lone last visible widget fills its row after visibility and ordering changes', async () => {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 960 }, reducedMotion: 'reduce' });
+  await page.goto(url);
+  await openShell(page);
+
+  const assertRows = async expectedCount => {
+    const layout = await page.locator('.workspace-grid').evaluate(grid => {
+      const bounds = grid.getBoundingClientRect();
+      const cards = [...grid.querySelectorAll('.workspace-card:not([hidden])')].map(card => {
+        const box = card.getBoundingClientRect();
+        return { left: box.left, right: box.right, top: box.top };
+      });
+      return { left: bounds.left, right: bounds.right, columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length, cards };
+    });
+    assert.equal(layout.cards.length, expectedCount);
+    if (layout.columns === 1 || expectedCount % 2 === 1) {
+      const last = layout.cards.at(-1);
+      assert.ok(Math.abs(last.left - layout.left) < 1);
+      assert.ok(Math.abs(last.right - layout.right) < 1);
+    } else {
+      assert.equal(layout.cards.at(-1).top, layout.cards.at(-2).top);
+      assert.ok(layout.cards.at(-1).left > layout.left);
+    }
+  };
+  for (const width of [320, 1280, 1338, 1450, 1600, 1735, 1736, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 960 });
+    await assertRows(5);
+  }
+  await page.setViewportSize({ width: 1920, height: 960 });
+  await page.locator('#manage-widgets-trigger').click();
+  for (const width of [320, 1280, 1338, 1450, 1600, 1735, 1736, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 960 });
+    await assertRows(5);
+  }
+  await page.setViewportSize({ width: 1920, height: 960 });
+  await page.locator('#widget-toggle-invoicing').uncheck();
+  await assertRows(4);
+  await page.locator('#widget-toggle-leasing').uncheck();
+  await assertRows(3);
+  await page.locator('#widget-manager-list [data-widget-id="support"] [data-widget-move="up"]').click();
+  await assertRows(3);
+  await page.close();
+});
+
+test('submenu and widget manager animate in and out without trapping focus', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  await page.goto(url);
+  await openShell(page);
+
+  const nav = page.locator('#local-nav');
+  const navTrigger = page.locator('#nav-toggle');
+  const manager = page.locator('#manage-widgets-panel');
+  const managerTrigger = page.locator('#manage-widgets-trigger');
+  const clickFocused = locator => locator.evaluate(element => { element.focus(); element.click(); });
+  const waitForTranslate = async locator => page.waitForFunction(element =>
+    element.getAnimations().some(animation => animation.transitionProperty === 'translate'), await locator.elementHandle());
+  const transition = locator => locator.evaluate(element => ({
+    property: getComputedStyle(element).transitionProperty,
+    duration: getComputedStyle(element).transitionDuration,
+    translate: getComputedStyle(element).translate,
+  }));
+
+  await clickFocused(navTrigger);
+  await waitForTranslate(nav);
+  const opening = await transition(nav);
+  assert.equal(opening.property, 'visibility, translate, border-radius');
+  assert.equal(opening.duration, '0s, 0.45s, 0.1s');
+  assert.notEqual(opening.translate, 'none');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'nav-toggle');
+  await page.waitForFunction(() => document.activeElement.textContent === 'View contracts');
+  await clickFocused(navTrigger);
+  assert.equal(await nav.getAttribute('inert'), '');
+  assert.equal(await navTrigger.getAttribute('aria-expanded'), 'false');
+  assert.equal(await nav.isVisible(), true);
+  await waitForTranslate(nav);
+  await nav.waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'nav-toggle');
+
+  await clickFocused(navTrigger);
+  await waitForTranslate(nav);
+  await page.keyboard.press('Escape');
+  assert.equal(await navTrigger.getAttribute('aria-expanded'), 'false');
+  await nav.waitFor({ state: 'hidden' });
+
+  await clickFocused(managerTrigger);
+  await waitForTranslate(manager);
+  assert.equal((await transition(manager)).duration, '0s, 0.45s, 0.1s');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'manage-widgets-trigger');
+  await page.waitForFunction(() => document.activeElement.id === 'manage-widgets-title');
+  await clickFocused(managerTrigger);
+  assert.equal(await manager.getAttribute('inert'), '');
+  await waitForTranslate(manager);
+  await clickFocused(managerTrigger);
+  assert.equal(await managerTrigger.getAttribute('aria-expanded'), 'true');
+  await page.waitForFunction(() => document.activeElement.id === 'manage-widgets-title');
+  assert.equal(await manager.getAttribute('inert'), null);
+  assert.equal(await manager.isVisible(), true);
+  await clickFocused(managerTrigger);
+  await manager.waitFor({ state: 'hidden' });
+  await clickFocused(managerTrigger);
+  await waitForTranslate(manager);
+  await page.keyboard.press('Escape');
+  assert.equal(await managerTrigger.getAttribute('aria-expanded'), 'false');
+  await manager.waitFor({ state: 'hidden' });
+  await page.close();
+
+  const reduced = await browser.newPage({ reducedMotion: 'reduce' });
+  await reduced.goto(url);
+  await openShell(reduced);
+  await clickFocused(reduced.locator('#manage-widgets-trigger'));
+  assert.equal(await reduced.evaluate(() => document.activeElement.id), 'manage-widgets-title');
+  await clickFocused(reduced.locator('#manage-widgets-trigger'));
+  assert.equal(await reduced.locator('#manage-widgets-panel').isHidden(), true);
+  await clickFocused(reduced.locator('#nav-toggle'));
+  assert.equal(await reduced.evaluate(() => document.activeElement.textContent), 'View contracts');
+  await clickFocused(reduced.locator('#nav-toggle'));
+  assert.equal(await reduced.locator('#local-nav').isHidden(), true);
+  await reduced.close();
 });
 
 test('menu flyouts select destinations, dismiss with Escape and isolate mobile content', async () => {
@@ -365,24 +794,25 @@ test('menu flyouts select destinations, dismiss with Escape and isolate mobile c
   await page.goto(url);
   await openShell(page);
   await page.getByRole('button', { name: 'Open navigation panel' }).click();
+  await page.waitForFunction(() => document.activeElement.textContent === 'View contracts');
   assert.equal(await page.locator('#local-nav').isVisible(), true);
   assert.equal(await page.getByRole('heading', { name: 'Contracts & documents' }).isVisible(), true);
   assert.equal(await page.getByRole('link', { name: 'View contracts' }).isVisible(), true);
-  assert.equal(await page.getByRole('link', { name: 'View documents' }).getAttribute('aria-current'), 'page');
+  assert.equal(await page.getByRole('link', { name: 'View documents' }).getAttribute('aria-current'), null);
   assert.equal(await page.getByRole('link', { name: 'Sign documents, 2 notifications' }).isVisible(), true);
-  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'View documents');
+  await page.waitForFunction(() => document.activeElement.textContent === 'View contracts');
   await page.locator('#nav-toggle').click();
-  assert.equal(await page.locator('#local-nav').isHidden(), true);
+  await page.locator('#local-nav').waitFor({ state: 'hidden' });
   assert.equal(await page.evaluate(() => document.activeElement.id), 'nav-toggle');
   await page.locator('[data-section="contracts-documents"]').click();
   await page.keyboard.press('Escape');
-  assert.equal(await page.locator('#local-nav').isHidden(), true);
+  await page.locator('#local-nav').waitFor({ state: 'hidden' });
   assert.equal(await page.evaluate(() => document.activeElement.dataset.section), 'contracts-documents');
   await page.locator('[data-section="invoices"]').click();
   assert.equal(await page.getByRole('heading', { name: 'Invoices', exact: true }).isVisible(), true);
   assert.equal(await page.getByRole('link', { name: 'Open invoices' }).isVisible(), true);
   await page.getByRole('link', { name: 'Invoice management' }).click();
-  assert.equal(await page.locator('#local-nav').isHidden(), true);
+  await page.locator('#local-nav').waitFor({ state: 'hidden' });
   assert.equal(await page.locator('#dashboard-status').textContent(), 'Invoice management is not available in this static prototype.');
   assert.equal(await page.evaluate(() => location.hash), '#invoices-management');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'main-heading');
@@ -397,7 +827,7 @@ test('menu flyouts select destinations, dismiss with Escape and isolate mobile c
   assert.equal(await page.evaluate(() => document.activeElement.dataset.section), 'contracts-documents');
   await page.locator('.skip-link').focus();
   await page.keyboard.press('Enter');
-  assert.equal(await page.locator('#local-nav').isHidden(), true);
+  await page.locator('#local-nav').waitFor({ state: 'hidden' });
   assert.equal(await page.locator('.app-frame').evaluate(frame => frame.inert), false);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'main-content');
   await page.locator('#dashboard-search-input').fill('expired');
@@ -426,6 +856,8 @@ test('current-page marker meets non-text contrast in light and dark themes', asy
   const page = await browser.newPage();
   await page.goto(url);
   await openShell(page);
+  await page.locator('#nav-toggle').click();
+  await page.getByRole('link', { name: 'View documents' }).click();
   await page.locator('#nav-toggle').click();
 
   const measureMarkerContrast = () => page.locator('#section-nav a[aria-current="page"]').evaluate(link => {
@@ -505,7 +937,12 @@ test('account selection updates metrics and composes with searches', async () =>
   await page.goto(url);
   await openShell(page);
   const values = () => page.locator('.kpi-value').allTextContents();
+  const widgetRows = () => Promise.all(
+    ['lease-rows', 'invoice-rows', 'support-rows', 'request-rows', 'contract-document-rows']
+      .map(id => page.locator(`#${id} tr:visible`).count()),
+  );
   assert.deepEqual(await values(), ['184', '16', '7', 'USD 42,680.00']);
+  assert.deepEqual(await widgetRows(), [5, 4, 5, 5, 5]);
 
   const trigger = page.locator('#account-selector-trigger');
   await trigger.click();
@@ -513,10 +950,16 @@ test('account selection updates metrics and composes with searches', async () =>
   await page.locator('#account-checkbox-561957912').check();
   await page.locator('#account-checkbox-561957913').check();
   assert.deepEqual(await values(), ['184', '16', '7', 'USD 42,680.00']);
+  assert.deepEqual(await widgetRows(), [5, 4, 5, 5, 5]);
   await page.locator('#apply-account-selection').click();
   assert.deepEqual(await values(), ['88', '7', '3', 'USD 31,120.00']);
   assert.equal(await page.locator('#lease-rows tr:visible').count(), 2);
   assert.equal(await page.locator('#invoice-rows tr:visible').count(), 2);
+  assert.deepEqual(await widgetRows(), [2, 2, 2, 2, 2]);
+  assert.deepEqual(await page.locator('.request-totals > *').allTextContents(), ['0 Purchase', '1 Extension', '1 Collection']);
+  assert.match(await page.locator('#support-summary').textContent(), /Showing 2 of 2 recent cases for selected accounts/);
+  assert.match(await page.locator('#request-summary').textContent(), /Showing 2 of 2 requests/);
+  assert.match(await page.locator('#contracts-summary').textContent(), /Showing 2 of 88 agreements/);
   assert.equal(await page.locator('#lease-summary').textContent(), 'Ordered by most recent | Showing 2 of 88 agreements');
   await page.waitForFunction(() => document.querySelector('#account-notification-announcement').textContent.includes('Dashboard figures and records updated.'));
   await page.locator('#account-notification-close').click();
@@ -525,6 +968,7 @@ test('account selection updates metrics and composes with searches', async () =>
   await page.locator('#dashboard-search-input').fill('inv');
   await page.locator('#invoice-search').fill('261003');
   assert.equal(await page.locator('#invoice-rows tr:visible').count(), 1);
+  assert.deepEqual(await widgetRows(), [0, 1, 1, 0, 0]);
   await page.locator('#dashboard-search-input').fill('expired');
   assert.equal(await page.locator('#invoice-rows tr:visible').count(), 0);
   assert.equal(await page.locator('#lease-empty').isVisible(), true);
@@ -538,6 +982,11 @@ test('account selection updates metrics and composes with searches', async () =>
   assert.deepEqual(await values(), ['0', '0', '0', 'USD 0.00']);
   assert.equal(await page.locator('#lease-rows tr:visible').count(), 0);
   assert.equal(await page.locator('#invoice-empty').isVisible(), true);
+  assert.deepEqual(await widgetRows(), [0, 0, 0, 0, 0]);
+  for (const id of ['support-empty', 'request-empty', 'contracts-empty']) {
+    assert.equal(await page.locator(`#${id}`).isVisible(), true);
+  }
+  assert.deepEqual(await page.locator('.request-totals > *').allTextContents(), ['0 Purchase', '0 Extension', '0 Collection']);
   await trigger.click();
   await page.locator('#select-all-accounts').click();
   await page.locator('#cancel-account-selection').click();
@@ -546,6 +995,74 @@ test('account selection updates metrics and composes with searches', async () =>
   await page.locator('#select-all-accounts').click();
   await page.locator('#apply-account-selection').click();
   assert.deepEqual(await values(), ['184', '16', '7', 'USD 42,680.00']);
+  assert.deepEqual(await widgetRows(), [5, 4, 5, 5, 5]);
+
+  await trigger.click();
+  await page.locator('#clear-account-selection').click();
+  await page.locator('#account-checkbox-561957916').check();
+  await page.locator('#cancel-account-selection').click();
+  assert.deepEqual(await widgetRows(), [5, 4, 5, 5, 5]);
+  await trigger.click();
+  await page.locator('#clear-account-selection').click();
+  await page.locator('#account-checkbox-561957916').check();
+  await page.locator('#apply-account-selection').click();
+  assert.deepEqual(await widgetRows(), [0, 0, 1, 2, 2]);
+  assert.deepEqual(await page.locator('.request-totals > *').allTextContents(), ['1 Purchase', '0 Extension', '1 Collection']);
+  const visibleAccountIds = await page.locator('.workspace-grid tbody tr:visible')
+    .evaluateAll(rows => [...new Set(rows.map(row => row.dataset.accountId))]);
+  assert.deepEqual(visibleAccountIds, ['561957916']);
+  await page.locator('#invoice-search').fill('no matching invoice');
+  assert.deepEqual(await widgetRows(), [0, 0, 1, 2, 2]);
+  await page.locator('#dashboard-search-input').fill('Purchase for Germany');
+  assert.deepEqual(await widgetRows(), [0, 0, 0, 1, 0]);
+  assert.match(await page.locator('#request-summary').textContent(), /Showing 1 of 2 requests/);
+  await page.locator('[data-legacy-screen="purchase-details"]').click();
+  assert.equal(await page.locator('#legacy-screen').isVisible(), true);
+  await page.keyboard.press('Escape');
+  await page.locator('#dashboard-search-input').fill('');
+  assert.deepEqual(await widgetRows(), [0, 0, 1, 2, 2]);
+  await page.close();
+});
+
+test('working journey cues appear only on hover while placeholders stay neutral and keyboard focus stays visible', async () => {
+  const page = await browser.newPage();
+  await page.goto(url);
+  await openShell(page);
+  const working = page.locator('#widget-leasing [data-legacy-screen]').first();
+  const placeholder = page.locator('#widget-contracts .table-link').first();
+  const arrow = page.locator('#widget-contracts .kpi-link-icon');
+  const styles = locator => locator.evaluate(element => {
+    const style = getComputedStyle(element);
+    return { outline: style.outlineStyle, width: parseFloat(style.outlineWidth), decoration: style.textDecorationLine, cursor: style.cursor, opacity: style.opacity };
+  });
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') await page.locator('#theme-toggle').click();
+    await page.mouse.move(0, 0);
+    const resting = await styles(working);
+    assert.equal(resting.outline, 'none');
+    await working.hover();
+    const hovered = await styles(working);
+    assert.equal(hovered.outline, 'solid');
+    assert.equal(hovered.width, 1);
+    assert.equal(hovered.decoration, 'underline');
+    await placeholder.hover();
+    assert.equal((await styles(placeholder)).cursor, 'not-allowed');
+    assert.equal((await styles(placeholder)).decoration, 'none');
+    await arrow.hover();
+    assert.equal((await styles(arrow)).opacity, '0.45');
+    await page.mouse.move(0, 0);
+    assert.deepEqual(await styles(working), resting);
+    await page.keyboard.press('Tab');
+    await working.focus();
+    assert.equal(await working.evaluate(element => element.matches(':focus-visible')), true);
+    assert.ok((await styles(working)).width >= 2);
+    await page.locator('#main-heading').focus();
+  }
+  await page.locator('#lease-rows .row-action').first().click();
+  const extend = page.getByRole('button', { name: 'Extend', exact: true });
+  await extend.hover();
+  assert.equal((await styles(extend)).cursor, 'not-allowed');
+  await page.keyboard.press('Escape');
   await page.close();
 });
 
@@ -598,7 +1115,7 @@ test('account selector filters drafts and shows an in-flow full-width notificati
   await page.locator('#cancel-account-selection').click();
   assert.equal(await dialog.isHidden(), true);
   assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
-  assert.equal(await page.locator('#account-selector-label').textContent(), 'All accounts | EUR');
+  assert.equal(await page.locator('#account-selector-label').textContent(), 'My Accounts');
   assert.equal(await page.locator('#account-notification').isHidden(), true);
 
   await trigger.click();
@@ -609,7 +1126,7 @@ test('account selector filters drafts and shows an in-flow full-width notificati
   assert.equal(await page.locator('#account-selection-count').textContent(), '5 of 6 selected');
   await page.locator('#apply-account-selection').click();
   assert.equal(await dialog.isHidden(), true);
-  assert.equal(await page.locator('#account-selector-label').textContent(), '5 accounts | EUR');
+  assert.equal(await page.locator('#account-selector-label').textContent(), 'My Accounts');
   assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'account-selector-trigger');
   assert.equal(await page.locator('#account-notification').isVisible(), true);
@@ -632,7 +1149,7 @@ test('account selector filters drafts and shows an in-flow full-width notificati
     };
   });
   assert.equal(notice.x, notice.header.x);
-  assert.equal(notice.width, 1536);
+  assert.ok(notice.width > 1536);
   assert.equal(notice.header.width, notice.width);
   assert.equal(notice.content.x, notice.x);
   assert.equal(notice.content.width, notice.width);
@@ -859,7 +1376,7 @@ test('manage widgets is nonmodal, updates immediately, and confirms discards', a
   assert.equal(await page.locator('.widget-checkbox:checked').count(), 5);
   assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
   assert.equal(await page.locator('#widget-reporting').count(), 0);
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'manage-widgets-title');
+  await page.waitForFunction(() => document.activeElement.id === 'manage-widgets-title');
   let axeResult = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   assert.deepEqual(axeResult.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), [], 'nonmodal manager');
   await page.locator('#manage-widgets-save').focus();
@@ -918,7 +1435,7 @@ test('manage widgets is nonmodal, updates immediately, and confirms discards', a
   await page.keyboard.press('Escape');
   assert.equal(await discardDialog.isVisible(), true);
   await page.locator('#widget-discard-confirm').click();
-  assert.equal(await panel.isVisible(), false);
+  await panel.waitFor({ state: 'hidden' });
   assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
   assert.equal(await page.locator('#widget-support').isVisible(), true);
   assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
@@ -928,7 +1445,7 @@ test('manage widgets is nonmodal, updates immediately, and confirms discards', a
   await page.locator('#widget-toggle-support').uncheck();
   assert.equal(await page.locator('#widget-support').isHidden(), true);
   await page.locator('#manage-widgets-save').click();
-  assert.equal(await panel.isVisible(), false);
+  await panel.waitFor({ state: 'hidden' });
   assert.equal(await page.locator('#widget-support').isVisible(), false);
   assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
 
@@ -943,13 +1460,43 @@ test('manage widgets is nonmodal, updates immediately, and confirms discards', a
   assert.equal(await page.locator('#side-panel').isHidden(), true);
   assert.equal(await panel.isVisible(), true);
   await page.locator('#panel-open').click();
-  assert.equal(await panel.isHidden(), true);
+  await panel.waitFor({ state: 'hidden' });
   assert.equal(await page.locator('#side-panel').isVisible(), true);
   await context.close();
 });
 
-test('Upcoming End of Lease spacing follows the Figma card rhythm', async () => {
+test('contract status displays its icon before its text', async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  await page.goto(url);
+  await openShell(page);
+
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+    const statuses = await page.locator('#lease-rows .contract-status').evaluateAll(elements => elements.map(element => {
+      const icon = element.querySelector('img');
+      const text = [...element.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      return {
+        firstChildIsIcon: element.firstChild === icon,
+        iconBeforeText: icon.getBoundingClientRect().right <= range.getBoundingClientRect().left,
+        label: text.textContent.trim(),
+        alt: icon.getAttribute('alt'),
+      };
+    }));
+    assert.equal(statuses.length, 5);
+    for (const status of statuses) {
+      assert.equal(status.firstChildIsIcon, true);
+      assert.equal(status.iconBeforeText, true);
+      assert.ok(['Expiring soon', 'Expired'].includes(status.label));
+      assert.equal(status.alt, '');
+    }
+  }
+  await page.close();
+});
+
+test('Upcoming End of Lease spacing follows the Figma card rhythm', async () => {
+  const page = await browser.newPage({ viewport: { width: 3200, height: 960 } });
   await page.goto(url);
   await openShell(page);
 
@@ -994,7 +1541,7 @@ test('Manage widgets trigger closes or confirms unsaved changes', async () => {
   assert.equal(await panel.isVisible(), true);
   await trigger.focus();
   await page.keyboard.press('Space');
-  assert.equal(await panel.isHidden(), true);
+  await panel.waitFor({ state: 'hidden' });
   assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
   assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
 
@@ -1014,7 +1561,7 @@ test('Manage widgets trigger closes or confirms unsaved changes', async () => {
   assert.equal(await discardDialog.isVisible(), true);
 
   await page.locator('#widget-discard-confirm').click();
-  assert.equal(await panel.isHidden(), true);
+  await panel.waitFor({ state: 'hidden' });
   assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
   assert.equal(await page.locator('#widget-support').isVisible(), true);
   assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
@@ -1070,6 +1617,7 @@ test('manage widgets reflects keyboard and drag ordering immediately', async () 
   await openShell(page);
   await page.locator('#manage-widgets-trigger').click();
 
+  await page.waitForFunction(() => !document.querySelector('#manage-widgets-panel').inert);
   let order;
   await page.evaluate(() => {
     window.widgetPointerCancels = 0;
@@ -1131,6 +1679,7 @@ test('Recent Support Cases follows the grid and sizes its table to the available
       gridWidth: gridBox.width,
       cardWidth: cardBox.width,
       tableWidth: table.getBoundingClientRect().width,
+      scrollerWidth: scroller.getBoundingClientRect().width,
       scrollWidth: scroller.scrollWidth,
       clientWidth: scroller.clientWidth,
       tableMinWidth: getComputedStyle(table).minWidth,
@@ -1140,21 +1689,21 @@ test('Recent Support Cases follows the grid and sizes its table to the available
   const desktop = await measure();
   assert.equal(desktop.columns, 2);
   assert.ok(desktop.cardWidth < desktop.gridWidth * 0.6);
-  assert.ok(desktop.tableWidth <= desktop.clientWidth);
+  assert.ok(desktop.tableWidth <= desktop.scrollerWidth);
   assert.ok(desktop.scrollWidth <= desktop.clientWidth);
   assert.equal(desktop.tableMinWidth, '0px');
 
   await page.setViewportSize({ width: 900, height: 960 });
   const tablet = await measure();
-  assert.equal(tablet.columns, 1);
-  assert.ok(tablet.cardWidth >= tablet.gridWidth * 0.9);
-  assert.ok(tablet.tableWidth <= tablet.clientWidth);
+  assert.equal(tablet.columns, 2);
+  assert.ok(tablet.cardWidth < tablet.gridWidth * 0.6);
+  assert.ok(tablet.tableWidth <= tablet.scrollerWidth);
   assert.ok(tablet.scrollWidth <= tablet.clientWidth);
 
   await page.setViewportSize({ width: 320, height: 800 });
   const mobile = await measure();
   assert.equal(mobile.columns, 1);
-  assert.ok(mobile.tableWidth <= mobile.clientWidth);
+  assert.ok(mobile.tableWidth <= mobile.scrollerWidth);
   assert.ok(mobile.scrollWidth <= mobile.clientWidth);
   await page.close();
 });
@@ -1179,6 +1728,7 @@ test('widget manager stacks below the full app frame on a 320px viewport', async
   await openShell(page);
   await page.locator('#manage-widgets-trigger').click();
 
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#manage-widgets-panel')).translate === 'none');
   const geometry = await page.evaluate(() => {
     const app = document.querySelector('.app-frame').getBoundingClientRect();
     const header = document.querySelector('.dashboard-header').getBoundingClientRect();

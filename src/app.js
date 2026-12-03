@@ -1,4 +1,5 @@
 import { sections } from './navigation.js';
+import { initializeCases } from './cases.js';
 
 const shell = document.querySelector('#shell');
 const loginView = document.querySelector('#login-view');
@@ -17,11 +18,12 @@ const panel = document.querySelector('#side-panel');
 const panelOpen = document.querySelector('#panel-open');
 const dashboardStatus = document.querySelector('#dashboard-status');
 const mainHeading = document.querySelector('#main-heading');
+const dashboardContent = document.querySelector('#main-content');
+const casesContent = document.querySelector('#cases-content');
 const dashboardSearch = document.querySelector('#dashboard-search-input');
 const invoiceSearch = document.querySelector('#invoice-search');
 const themeToggle = document.querySelector('#theme-toggle');
 const accountSelectorTrigger = document.querySelector('#account-selector-trigger');
-const accountSelectorLabel = document.querySelector('#account-selector-label');
 const accountSelectorDialog = document.querySelector('#account-selector-dialog');
 const accountSearch = document.querySelector('#account-search');
 const accountOptions = document.querySelector('#account-options');
@@ -95,10 +97,12 @@ const accounts = [
 ];
 let menuSection = 'contracts-documents';
 let lastMenuSection = 'contracts-documents';
-let currentPageSection = 'contracts-documents';
-let currentPage = 'contracts-view-documents';
+let currentPageSection = 'home';
+let currentPage = 'home';
 let navOpen = true;
 let panelVisible = true;
+let widgetManagerOpen = false;
+const panelTransitions = new Map();
 let loginVideoTimeout;
 let accountNotificationFrame;
 let loginVideoHasPlayed = false;
@@ -111,6 +115,7 @@ let draftWidgetOrder = [...appliedWidgetOrder];
 let draftWidgetVisibility = new Set(appliedWidgetVisibility);
 let discardReturnFocus = null;
 let openInboxAfterWidgetDiscard = false;
+let pendingPageNavigation = null;
 let pointerDrag = null;
 
 const dashboardAssetFiles = {
@@ -210,8 +215,8 @@ document.querySelector('#sign-in').addEventListener('click', () => {
   document.title = 'Dashboard | HPE Financial Services Portal';
   menuSection = 'contracts-documents';
   lastMenuSection = 'contracts-documents';
-  currentPageSection = 'contracts-documents';
-  currentPage = 'contracts-view-documents';
+  currentPageSection = 'home';
+  currentPage = 'home';
   renderNavigation();
   setNavigation(false);
   setPanel(false);
@@ -219,6 +224,11 @@ document.querySelector('#sign-in').addEventListener('click', () => {
 });
 
 const legacyScreens = {
+  'active-contracts': {
+    file: 'active-contracts.jpg',
+    title: 'Active contracts',
+    description: 'Legacy Active Contracts table with contract search, customer and contract numbers, start and maturity dates, status, last rental, billing frequency and pagination.',
+  },
   'purchase-requests': {
     file: 'A- Clicks on Purchase - filter button.png',
     title: 'Purchase requests',
@@ -342,18 +352,89 @@ function updateNavigationIsolation() {
   panel.inert = isolateDashboard;
 }
 
-function setNavigation(open) {
+function cancelPanelTransition(element) {
+  const pending = panelTransitions.get(element);
+  if (!pending) return;
+  clearTimeout(pending.timer);
+  element.removeEventListener('transitionend', pending.onEnd);
+  panelTransitions.delete(element);
+}
+
+function waitForPanelTransition(element, callback) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    callback();
+    return;
+  }
+  const finish = () => {
+    cancelPanelTransition(element);
+    callback();
+  };
+  const onEnd = event => {
+    if (event.target === element && event.propertyName === 'translate') finish();
+  };
+  const timer = window.setTimeout(finish, 500);
+  panelTransitions.set(element, { timer, onEnd, finish });
+  element.addEventListener('transitionend', onEnd);
+}
+
+function showAnimatedPanel(element, focus, onShow) {
+  const wasHidden = element.hidden;
+  const wasMoving = panelTransitions.has(element);
+  cancelPanelTransition(element);
+  element.hidden = false;
+  element.inert = wasHidden || wasMoving;
+  if (wasHidden) {
+    element.classList.add('panel-displaced');
+    element.getBoundingClientRect();
+  }
+  const focusOrigin = document.activeElement;
+  onShow();
+  element.classList.remove('panel-displaced');
+  if (wasHidden || wasMoving) {
+    waitForPanelTransition(element, () => {
+      element.inert = false;
+      if (document.activeElement === focusOrigin) focus?.();
+    });
+  } else {
+    element.inert = false;
+    focus?.();
+  }
+}
+
+function hideAnimatedPanel(element, onHidden) {
+  if (element.hidden) {
+    onHidden();
+    return;
+  }
+  if (element.classList.contains('panel-displaced') && panelTransitions.has(element)) return;
+  cancelPanelTransition(element);
+  element.inert = true;
+  element.classList.add('panel-displaced');
+  waitForPanelTransition(element, () => {
+    element.hidden = true;
+    element.classList.remove('panel-displaced');
+    onHidden();
+  });
+}
+
+function setNavigation(open, focus = false) {
   if (open && panelVisible) setPanel(false);
-  if (open && !manageWidgetsPanel.hidden && window.matchMedia('(max-width: 760px)').matches) {
+  if (open && !widgetManagerOpen) panelTransitions.get(manageWidgetsPanel)?.finish();
+  if (open && widgetManagerOpen && window.matchMedia('(max-width: 760px)').matches) {
     if (widgetConfigurationChanged()) {
       requestCloseWidgetManager(navToggle);
       return;
     }
     closeWidgetManager(false);
+    panelTransitions.get(manageWidgetsPanel)?.finish();
   }
   navOpen = open;
-  nav.hidden = !open;
-  shell.classList.toggle('nav-closed', !open);
+  if (open) {
+    showAnimatedPanel(nav, focus ? focusCurrentNavigationItem : undefined, () => shell.classList.remove('nav-closed'));
+  } else {
+    shell.classList.add('nav-closed');
+    hideAnimatedPanel(nav, () => {});
+  }
   navToggle.setAttribute('aria-expanded', String(open));
   navToggle.setAttribute('aria-label', open ? 'Close navigation panel' : 'Open navigation panel');
   navToggle.dataset.tooltip = navToggle.getAttribute('aria-label');
@@ -384,26 +465,59 @@ function focusCurrentNavigationItem() {
   (currentLink || firstLink)?.focus();
 }
 
-function navigateToPage(pageId, pageLabel, sectionId) {
+function navigateToPage(pageId, pageLabel, sectionId, updateHistory = true) {
+  if (pageId === 'support' && widgetManagerOpen) {
+    if (widgetConfigurationChanged()) {
+      pendingPageNavigation = { pageId, pageLabel, sectionId, updateHistory };
+      requestCloseWidgetManager(document.activeElement);
+      return;
+    }
+    closeWidgetManager(false);
+  }
+  const casesOpen = pageId === 'support';
+  dashboardContent.hidden = casesOpen;
+  casesContent.hidden = !casesOpen;
+  skipLink.href = casesOpen ? '#cases-content' : '#main-content';
+  document.title = `${casesOpen ? 'My Cases' : 'Dashboard'} | HPE Financial Services Portal`;
   currentPage = pageId;
   currentPageSection = sectionId;
   renderNavigation();
   setNavigation(false);
-  window.history.replaceState(null, '', `#${pageId}`);
-  dashboardStatus.textContent = pageId === 'home'
-    ? 'Dashboard home is already open.'
-    : `${pageLabel} is not available in this static prototype.`;
-  mainHeading.focus();
+  if (updateHistory && window.location.hash !== `#${pageId}`) {
+    if (casesOpen || pageId === 'home') window.history.pushState(null, '', `#${pageId}`);
+    else window.history.replaceState(null, '', `#${pageId}`);
+  }
+  dashboardStatus.textContent = casesOpen
+    ? 'My Cases opened.'
+    : pageId === 'home' ? 'Dashboard home is open.' : `${pageLabel} is not available in this static prototype.`;
+  (casesOpen ? document.querySelector('#cases-heading') : mainHeading).focus();
 }
 
+initializeCases();
+document.querySelector('.dashboard-brand').addEventListener('click', event => {
+  event.preventDefault();
+  navigateToPage('home', 'Home', 'home');
+});
+document.querySelector('#support-cases-link').addEventListener('click', event => {
+  event.preventDefault();
+  navigateToPage('support', 'Support', 'support');
+});
+window.addEventListener('popstate', () => {
+  if (shell.hidden) return;
+  const pageId = window.location.hash.slice(1) || 'home';
+  if (pageId === 'home' || pageId === 'support') navigateToPage(pageId, sections[pageId].label, pageId, false);
+});
+
 function setPanel(open) {
-  if (open && !manageWidgetsPanel.hidden) {
+  if (open && !widgetManagerOpen) panelTransitions.get(manageWidgetsPanel)?.finish();
+  if (open && widgetManagerOpen) {
     if (widgetConfigurationChanged()) {
       openInboxAfterWidgetDiscard = true;
       requestCloseWidgetManager(panelOpen);
       return;
     }
     closeWidgetManager(false);
+    panelTransitions.get(manageWidgetsPanel)?.finish();
   }
   panelVisible = open;
   panel.hidden = !open;
@@ -417,13 +531,6 @@ function setPanel(open) {
 
 function updateAccountSelectionCount() {
   accountSelectionCount.textContent = String(draftAccountIds.size);
-}
-
-function updateAccountSelectorLabel() {
-  const count = appliedAccountIds.size;
-  accountSelectorLabel.textContent = count === accounts.length
-    ? 'All accounts | EUR'
-    : `${count} ${count === 1 ? 'account' : 'accounts'} | EUR`;
 }
 
 function renderAccountOptions() {
@@ -587,7 +694,6 @@ document.querySelector('#apply-account-selection').addEventListener('click', () 
   const changed = accounts.some(account => appliedAccountIds.has(account.id) !== draftAccountIds.has(account.id));
   if (changed) {
     appliedAccountIds = new Set(draftAccountIds);
-    updateAccountSelectorLabel();
     updateDashboard();
   }
   closeAccountSelector();
@@ -603,7 +709,6 @@ document.querySelector('#account-notification-close').addEventListener('click', 
   window.cancelAnimationFrame(accountNotificationFrame);
   accountNotificationAnnouncement.textContent = '';
 });
-updateAccountSelectorLabel();
 renderAccountOptions();
 updateAccountSelectionCount();
 
@@ -615,8 +720,7 @@ navToggle.addEventListener('click', () => {
   if (!sections[menuSection].items.length) menuSection = lastMenuSection;
   lastNavigationTrigger = navToggle;
   renderNavigation();
-  setNavigation(true);
-  focusCurrentNavigationItem();
+  setNavigation(true, true);
 });
 for (const button of sectionButtons) {
   button.addEventListener('click', () => {
@@ -629,8 +733,7 @@ for (const button of sectionButtons) {
     lastMenuSection = sectionId;
     lastNavigationTrigger = button;
     renderNavigation();
-    setNavigation(true);
-    focusCurrentNavigationItem();
+    setNavigation(true, true);
   });
 }
 for (const link of directNavLinks) {
@@ -661,6 +764,10 @@ document.querySelector('#invoice-search-form').addEventListener('submit', event 
 
 const leaseRows = [...document.querySelectorAll('#lease-rows tr')];
 const invoiceRows = [...document.querySelectorAll('#invoice-rows tr')];
+const supportRows = [...document.querySelectorAll('#support-rows tr')];
+const requestRows = [...document.querySelectorAll('#request-rows tr')];
+const contractRows = [...document.querySelectorAll('#contract-document-rows tr')];
+const dashboardRows = [...leaseRows, ...invoiceRows, ...supportRows, ...requestRows, ...contractRows];
 const numberFormat = new Intl.NumberFormat('en-US');
 const currencyFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -678,16 +785,40 @@ function updateDashboard() {
 
   const dashboardQuery = dashboardSearch.value.trim().toLowerCase();
   const invoiceQuery = invoiceSearch.value.trim().toLowerCase();
-  for (const row of [...leaseRows, ...invoiceRows]) {
+  for (const row of dashboardRows) {
+    const searchText = (row.dataset.searchText ?? row.textContent).toLowerCase();
     row.hidden = !appliedAccountIds.has(row.dataset.accountId)
-      || !row.dataset.searchText.includes(dashboardQuery)
-      || (invoiceRows.includes(row) && !row.dataset.searchText.includes(invoiceQuery));
+      || !searchText.includes(dashboardQuery)
+      || (invoiceRows.includes(row) && !searchText.includes(invoiceQuery));
   }
   const visibleLeases = leaseRows.filter(row => !row.hidden).length;
   const visibleInvoices = invoiceRows.filter(row => !row.hidden).length;
   document.querySelector('#lease-summary').textContent = `Ordered by most recent | Showing ${visibleLeases} of ${numberFormat.format(totals.active)} agreements`;
   document.querySelector('#lease-empty').hidden = visibleLeases > 0;
   document.querySelector('#invoice-empty').hidden = visibleInvoices > 0;
+
+  const selectedRequests = requestRows.filter(row => appliedAccountIds.has(row.dataset.accountId));
+  for (const control of document.querySelectorAll('.request-totals [data-request-type]')) {
+    const type = control.dataset.requestType;
+    const count = selectedRequests.filter(row => row.dataset.requestType === type).length;
+    control.textContent = `${count} ${type}`;
+    if (control.matches('button')) {
+      control.setAttribute('aria-label', `${count} ${type} ${count === 1 ? 'request' : 'requests'}`);
+    }
+  }
+  const visibleRequests = requestRows.filter(row => !row.hidden).length;
+  document.querySelector('#request-summary').textContent = `Ordered by most recently updated | Showing ${visibleRequests} of ${selectedRequests.length} requests`;
+  document.querySelector('#request-empty').hidden = visibleRequests > 0;
+
+  const visibleCases = supportRows.filter(row => !row.hidden).length;
+  const selectedCases = supportRows.filter(row => appliedAccountIds.has(row.dataset.accountId)).length;
+  const accountScope = appliedAccountIds.size === accounts.length ? 'all accounts' : 'selected accounts';
+  document.querySelector('#support-summary').textContent = `Showing ${visibleCases} of ${selectedCases} recent cases for ${accountScope}.`;
+  document.querySelector('#support-empty').hidden = visibleCases > 0;
+
+  const visibleContracts = contractRows.filter(row => !row.hidden).length;
+  document.querySelector('#contracts-summary').textContent = `Ordered by most recent | Showing ${visibleContracts} of ${numberFormat.format(totals.active)} agreements`;
+  document.querySelector('#contracts-empty').hidden = visibleContracts > 0;
 }
 
 function updateWidgetManager() {
@@ -739,7 +870,7 @@ function widgetConfigurationChanged() {
 }
 
 function openWidgetManager() {
-  if (!manageWidgetsPanel.hidden) {
+  if (widgetManagerOpen) {
     requestCloseWidgetManager(manageWidgetsTrigger);
     return;
   }
@@ -749,24 +880,26 @@ function openWidgetManager() {
   widgetManagerStatus.textContent = '';
   updateWidgetManager();
   applyWidgetConfiguration(draftWidgetOrder, draftWidgetVisibility);
-  manageWidgetsPanel.hidden = false;
+  if (!navOpen) panelTransitions.get(nav)?.finish();
+  widgetManagerOpen = true;
   shell.classList.add('widget-manager-open');
-  shell.classList.remove('panel-closed');
   manageWidgetsTrigger.setAttribute('aria-expanded', 'true');
-  manageWidgetsTitle.focus();
+  showAnimatedPanel(manageWidgetsPanel, () => manageWidgetsTitle.focus(), () => shell.classList.remove('panel-closed'));
 }
 
 function closeWidgetManager(restoreFocus = true) {
-  if (manageWidgetsPanel.hidden) return;
-  manageWidgetsPanel.hidden = true;
-  shell.classList.remove('widget-manager-open');
-  shell.classList.add('panel-closed');
+  if (!widgetManagerOpen) return;
+  widgetManagerOpen = false;
   manageWidgetsTrigger.setAttribute('aria-expanded', 'false');
   if (restoreFocus) manageWidgetsTrigger.focus();
+  shell.classList.add('panel-closed');
+  hideAnimatedPanel(manageWidgetsPanel, () => {
+    shell.classList.remove('widget-manager-open');
+  });
 }
 
 function requestCloseWidgetManager(returnFocus = document.activeElement) {
-  if (manageWidgetsPanel.hidden) return;
+  if (!widgetManagerOpen) return;
   if (!widgetConfigurationChanged()) {
     closeWidgetManager();
     return;
@@ -782,6 +915,13 @@ function closeWidgetDiscardDialog(restoreFocus = true) {
   discardReturnFocus = null;
 }
 
+function cancelPendingPageNavigation() {
+  if (pendingPageNavigation && !pendingPageNavigation.updateHistory) {
+    window.history.replaceState(null, '', `#${currentPage}`);
+  }
+  pendingPageNavigation = null;
+}
+
 applyWidgetConfiguration();
 manageWidgetsTrigger.addEventListener('click', openWidgetManager);
 document.querySelector('#manage-widgets-close').addEventListener('click', event => requestCloseWidgetManager(event.currentTarget));
@@ -794,6 +934,8 @@ document.querySelector('#manage-widgets-save').addEventListener('click', () => {
 });
 document.querySelector('#widget-discard-confirm').addEventListener('click', () => {
   const shouldOpenInbox = openInboxAfterWidgetDiscard;
+  const navigation = pendingPageNavigation;
+  pendingPageNavigation = null;
   openInboxAfterWidgetDiscard = false;
   closeWidgetDiscardDialog(false);
   draftWidgetOrder = [...appliedWidgetOrder];
@@ -801,15 +943,18 @@ document.querySelector('#widget-discard-confirm').addEventListener('click', () =
   updateWidgetManager();
   applyWidgetConfiguration(draftWidgetOrder, draftWidgetVisibility);
   dashboardStatus.textContent = 'Widget changes discarded.';
-  closeWidgetManager(!shouldOpenInbox);
+  closeWidgetManager(!shouldOpenInbox && !navigation);
   if (shouldOpenInbox) setPanel(true);
+  if (navigation) navigateToPage(navigation.pageId, navigation.pageLabel, navigation.sectionId, navigation.updateHistory);
 });
 widgetDiscardKeep.addEventListener('click', () => {
+  cancelPendingPageNavigation();
   openInboxAfterWidgetDiscard = false;
   closeWidgetDiscardDialog();
 });
 widgetDiscardDialog.addEventListener('cancel', event => {
   event.preventDefault();
+  cancelPendingPageNavigation();
   openInboxAfterWidgetDiscard = false;
   closeWidgetDiscardDialog();
 });
@@ -896,7 +1041,7 @@ widgetManagerList.addEventListener('lostpointercapture', finishWidgetPointerDrag
 
 dashboardSearch.addEventListener('input', () => {
   updateDashboard();
-  const count = [...leaseRows, ...invoiceRows].filter(row => !row.hidden).length;
+  const count = dashboardRows.filter(row => !row.hidden).length;
   dashboardStatus.textContent = dashboardSearch.value.trim()
     ? `${count} dashboard ${count === 1 ? 'result' : 'results'} found.`
     : `Showing all ${count} dashboard.`;
@@ -935,8 +1080,10 @@ function setDashboardThemeInitial() {
 setNavigation(false);
 setPanel(false);
 window.addEventListener('resize', updateNavigationIsolation);
-skipLink.addEventListener('click', () => {
+skipLink.addEventListener('click', event => {
+  event.preventDefault();
   if (navOpen) setNavigation(false);
+  document.querySelector(skipLink.getAttribute('href')).focus();
 });
 
 for (const button of document.querySelectorAll('.dashboard-rail [data-tooltip]')) {
@@ -951,9 +1098,14 @@ document.addEventListener('keydown', event => {
   for (const button of document.querySelectorAll('.dashboard-rail [data-tooltip]:hover, .dashboard-rail [data-tooltip]:focus-visible')) {
     button.dataset.tooltipDismissed = '';
   }
-  if (navOpen && nav.contains(document.activeElement)) {
+  if (navOpen && (nav.contains(document.activeElement)
+    || (panelTransitions.has(nav) && document.activeElement === lastNavigationTrigger))) {
     event.preventDefault();
     setNavigation(false);
     lastNavigationTrigger.focus();
+  } else if (widgetManagerOpen && panelTransitions.has(manageWidgetsPanel)
+    && document.activeElement === manageWidgetsTrigger) {
+    event.preventDefault();
+    requestCloseWidgetManager(manageWidgetsTrigger);
   }
 });
