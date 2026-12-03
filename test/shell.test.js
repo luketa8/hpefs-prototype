@@ -45,6 +45,29 @@ async function openShell(page) {
   assert.ok(await page.locator('.app-frame').evaluate(frame => frame.getBoundingClientRect().width > 0));
 }
 
+test('HPE favicons load for browsers and home-screen shortcuts', async () => {
+  const page = await browser.newPage();
+  await page.goto(url);
+  const icons = [
+    ['link[rel="icon"][sizes="32x32"]', 'image/x-icon'],
+    ['link[rel="icon"][sizes="any"]', 'image/svg+xml'],
+    ['link[rel="apple-touch-icon"]', 'image/png'],
+  ];
+  for (const [selector, type] of icons) {
+    const href = await page.locator(selector).getAttribute('href');
+    const response = await page.request.get(new URL(href, url).href);
+    assert.equal(response.status(), 200);
+    assert.equal(response.headers()['content-type'], type);
+    assert.ok((await response.body()).length > 0);
+    await page.evaluate(async src => {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+    }, href);
+  }
+  await page.close();
+});
+
 test('demo password gate handles invalid input, cancellation and unavailable configuration', async () => {
   const context = await browser.newContext({ viewport: { width: 320, height: 600 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
