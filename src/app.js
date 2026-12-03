@@ -1,4 +1,4 @@
-import { sections, filterItems } from './navigation.js';
+import { sections } from './navigation.js';
 
 const shell = document.querySelector('#shell');
 const loginView = document.querySelector('#login-view');
@@ -11,11 +11,12 @@ const navTitle = document.querySelector('#nav-title');
 const sectionNav = document.querySelector('#section-nav');
 const navToggle = document.querySelector('#nav-toggle');
 const sectionButtons = [...document.querySelectorAll('[data-section]')];
+const directNavLinks = [...document.querySelectorAll('.dashboard-rail [data-page]')];
+const appFrame = document.querySelector('.app-frame');
 const panel = document.querySelector('#side-panel');
 const panelOpen = document.querySelector('#panel-open');
-const search = document.querySelector('#search');
-const searchStatus = document.querySelector('#search-status');
 const dashboardStatus = document.querySelector('#dashboard-status');
+const mainHeading = document.querySelector('#main-heading');
 const dashboardSearch = document.querySelector('#dashboard-search-input');
 const invoiceSearch = document.querySelector('#invoice-search');
 const themeToggle = document.querySelector('#theme-toggle');
@@ -28,6 +29,14 @@ const accountSelectionCount = document.querySelector('#account-selection-selecte
 const accountNotification = document.querySelector('#account-notification');
 const accountNotificationMessage = document.querySelector('#account-notification-message');
 const accountNotificationAnnouncement = document.querySelector('#account-notification-announcement');
+const manageWidgetsTrigger = document.querySelector('#manage-widgets-trigger');
+const manageWidgetsPanel = document.querySelector('#manage-widgets-panel');
+const manageWidgetsTitle = document.querySelector('#manage-widgets-title');
+const widgetManagerList = document.querySelector('#widget-manager-list');
+const widgetManagerStatus = document.querySelector('#widget-manager-status');
+const widgetDiscardDialog = document.querySelector('#widget-discard-dialog');
+const widgetDiscardKeep = document.querySelector('#widget-discard-keep');
+const workspaceGrid = document.querySelector('.workspace-grid');
 const accounts = [
   {
     id: '561957912',
@@ -36,6 +45,7 @@ const accounts = [
     country: 'United Kingdom',
     customerCode: 'GPO-21001',
     businessUnit: 'Managed services',
+    metrics: { active: 50, maturing: 4, expired: 2, pastDue: 12340 },
   },
   {
     id: '561957913',
@@ -44,6 +54,7 @@ const accounts = [
     country: 'United Kingdom',
     customerCode: 'GPO-21002',
     businessUnit: 'Enterprise infrastructure',
+    metrics: { active: 38, maturing: 3, expired: 1, pastDue: 18780 },
   },
   {
     id: '561957917',
@@ -52,6 +63,7 @@ const accounts = [
     country: 'Ireland',
     customerCode: 'GPO-21006',
     businessUnit: 'GreenLake services',
+    metrics: { active: 32, maturing: 3, expired: 1, pastDue: 3000 },
   },
   {
     id: '561957914',
@@ -60,6 +72,7 @@ const accounts = [
     country: 'Switzerland',
     customerCode: 'GPO-21003',
     businessUnit: 'Cloud operations',
+    metrics: { active: 28, maturing: 2, expired: 1, pastDue: 2500 },
   },
   {
     id: '561957915',
@@ -67,6 +80,7 @@ const accounts = [
     partyId: '1001691869',
     country: 'United Kingdom',
     customerCode: 'GPO-21004',
+    metrics: { active: 20, maturing: 2, expired: 1, pastDue: 2060 },
   },
   {
     id: '561957916',
@@ -76,17 +90,28 @@ const accounts = [
     customerCode: 'GPO-21005',
     businessUnit: 'AUS / blanket access',
     emphasizeBusinessUnit: true,
+    metrics: { active: 16, maturing: 2, expired: 1, pastDue: 4000 },
   },
 ];
-let currentSection = 'overview';
+let menuSection = 'contracts-documents';
+let lastMenuSection = 'contracts-documents';
+let currentPageSection = 'contracts-documents';
+let currentPage = 'contracts-view-documents';
 let navOpen = true;
 let panelVisible = true;
 let loginVideoTimeout;
 let accountNotificationFrame;
 let loginVideoHasPlayed = false;
-let lastNavigationQuery = '';
+let lastNavigationTrigger = navToggle;
 let appliedAccountIds = new Set(accounts.map(account => account.id));
 let draftAccountIds = new Set(appliedAccountIds);
+let appliedWidgetOrder = ['contracts', 'leasing', 'upcoming', 'support', 'invoicing'];
+let appliedWidgetVisibility = new Set(appliedWidgetOrder);
+let draftWidgetOrder = [...appliedWidgetOrder];
+let draftWidgetVisibility = new Set(appliedWidgetVisibility);
+let discardReturnFocus = null;
+let openInboxAfterWidgetDiscard = false;
+let pointerDrag = null;
 
 const dashboardAssetFiles = {
   'open-navigation': 'open-navigation.svg',
@@ -95,8 +120,8 @@ const dashboardAssetFiles = {
   invoices: 'invoices.svg',
   reports: 'reports.svg',
   assets: 'assets.svg',
+  user: 'user.svg',
   support: 'support.svg',
-  help: 'help.svg',
   settings: 'settings.svg',
   'sidebar-divider': 'sidebar-divider.svg',
   notification: 'app-menu-a.svg',
@@ -135,7 +160,7 @@ function playLoginVideo() {
   if (reducedMotionPreference.matches || loginVideoHasPlayed) {
     loginVideo.autoplay = false;
     loginVideo.pause();
-    loginVideo.hidden = true;
+    loginVideo.hidden = reducedMotionPreference.matches;
     return;
   }
   loginVideo.hidden = false;
@@ -150,13 +175,12 @@ function playLoginVideo() {
     loginVideoTimeout = window.setTimeout(() => {
       loginVideo.pause();
       loginVideo.autoplay = false;
-      loginVideo.hidden = true;
     }, 5000);
   }).catch(error => {
     loginVideo.autoplay = false;
     loginVideo.hidden = true;
     if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') {
-      console.error('Unable to play the decorative login video; its static poster remains available.', error);
+      console.error('Unable to play the decorative login video.', error);
     }
   });
 }
@@ -181,13 +205,96 @@ document.querySelector('#sign-in').addEventListener('click', () => {
   loginView.hidden = true;
   shell.hidden = false;
   shell.classList.add('dashboard-active');
+  shell.classList.add('shell-enter');
   skipLink.href = '#main-content';
   document.title = 'Dashboard | HPE Financial Services Portal';
-  currentSection = 'workspace';
+  menuSection = 'contracts-documents';
+  lastMenuSection = 'contracts-documents';
+  currentPageSection = 'contracts-documents';
+  currentPage = 'contracts-view-documents';
   renderNavigation();
   setNavigation(false);
   setPanel(false);
   document.querySelector('#main-heading').focus();
+});
+
+const legacyScreens = {
+  'purchase-requests': {
+    file: 'A- Clicks on Purchase - filter button.png',
+    title: 'Purchase requests',
+    description: 'Legacy Requests page with the Purchase tab selected and two submitted purchase requests.',
+  },
+  'purchase-details': {
+    file: 'B- Purchase lease request.png',
+    title: 'Purchase request details',
+    description: 'Legacy Asset Request Details showing a submitted purchase, its status timeline, asset details and PO number requirements.',
+  },
+  documents: {
+    file: 'Widget Contract and Documents - view document.png',
+    title: 'Contract documents',
+    description: 'Legacy documents table filtered to one contract, showing its completed lease agreement and document status.',
+  },
+  'purchase-assets': {
+    file: 'Widget Upcoming end of lease purchase.png',
+    title: 'Purchase lease assets - Step 1 of 3',
+    description: 'Legacy purchase request Asset Selection step with existing data selected and a notebook asset available for purchase.',
+  },
+};
+const legacyScreenDialog = document.querySelector('#legacy-screen');
+const legacyScreenImage = document.querySelector('#legacy-screen-image');
+const legacyScreenError = document.querySelector('#legacy-screen-error');
+const leaseActionsPopover = document.querySelector('#lease-actions-popover');
+let legacyReturnFocus;
+let legacyDocumentTitle;
+let leaseActionsTrigger;
+
+for (const button of document.querySelectorAll('#widget-contracts .documents-button')) {
+  delete button.dataset.prototypeMessage;
+  button.dataset.legacyScreen = 'documents';
+}
+for (const button of document.querySelectorAll('#lease-rows .row-action')) {
+  delete button.dataset.prototypeMessage;
+  button.setAttribute('popovertarget', 'lease-actions-popover');
+  button.addEventListener('click', () => {
+    leaseActionsTrigger = button;
+    const rect = button.getBoundingClientRect();
+    leaseActionsPopover.style.left = `${Math.max(8, Math.min(rect.right - 180, window.innerWidth - 188))}px`;
+    leaseActionsPopover.style.top = `${Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 160))}px`;
+  });
+}
+for (const button of document.querySelectorAll('[data-legacy-screen]')) {
+  button.addEventListener('click', () => {
+    const screen = legacyScreens[button.dataset.legacyScreen];
+    legacyReturnFocus = leaseActionsPopover.matches(':popover-open')
+      ? leaseActionsTrigger
+      : button;
+    if (leaseActionsPopover.matches(':popover-open')) leaseActionsPopover.hidePopover();
+    legacyDocumentTitle = document.title;
+    document.title = `${screen.title} - HPE Financial Services Portal`;
+    document.querySelector('#legacy-screen-title').textContent = screen.title;
+    legacyScreenError.hidden = true;
+    legacyScreenError.textContent = '';
+    legacyScreenImage.hidden = false;
+    legacyScreenImage.alt = screen.description;
+    legacyScreenImage.src = `./assets/legacy/${screen.file}`;
+    legacyScreenDialog.showModal();
+  });
+}
+legacyScreenImage.addEventListener('error', () => {
+  legacyScreenImage.hidden = true;
+  legacyScreenError.hidden = false;
+  legacyScreenError.textContent = 'This legacy screenshot could not be loaded. Return to the dashboard and check the image in assets/legacy.';
+});
+document.querySelector('#legacy-screen-close').addEventListener('click', () => legacyScreenDialog.close());
+legacyScreenDialog.addEventListener('keydown', event => {
+  if (event.key === 'Tab') {
+    event.preventDefault();
+    document.querySelector('#legacy-screen-close').focus();
+  }
+});
+legacyScreenDialog.addEventListener('close', () => {
+  document.title = legacyDocumentTitle;
+  legacyReturnFocus?.focus();
 });
 
 for (const button of document.querySelectorAll('[data-prototype-message]')) {
@@ -199,60 +306,113 @@ for (const button of document.querySelectorAll('[data-prototype-message]')) {
   });
 }
 
-function renderNavigation(announceAll = false) {
-  const section = sections[currentSection];
-  const items = filterItems(section.items, search.value);
+function renderNavigation() {
+  const section = sections[menuSection];
   navTitle.textContent = section.label;
   sectionNav.replaceChildren();
-  const heading = document.createElement('p');
-  heading.className = 'nav-label';
-  heading.textContent = section.group;
-  sectionNav.append(heading);
-  if (items.length) {
+  if (section.items.length) {
     const list = document.createElement('ul');
-    for (const item of items) {
+    for (const item of section.items) {
       const li = document.createElement('li');
       const link = document.createElement('a');
-      link.href = '#main-content';
-      link.textContent = item;
+      link.href = `#${item.id}`;
+      link.dataset.page = item.id;
+      if (item.id === currentPage) link.setAttribute('aria-current', 'page');
+      if (item.badge) link.setAttribute('aria-label', `${item.label}, ${item.badge} notifications`);
+      const label = document.createElement('span');
+      label.textContent = item.label;
+      link.append(label);
+      if (item.badge) {
+        const badge = document.createElement('span');
+        badge.className = 'nav-item-badge';
+        badge.setAttribute('aria-hidden', 'true');
+        badge.textContent = item.badge;
+        link.append(badge);
+      }
       li.append(link);
       list.append(li);
     }
     sectionNav.append(list);
-  } else {
-    const empty = document.createElement('p');
-    empty.className = 'nav-empty';
-    empty.textContent = 'No matching navigation items.';
-    sectionNav.append(empty);
   }
-  const query = search.value.trim();
-  searchStatus.textContent = query
-    ? `${items.length} navigation ${items.length === 1 ? 'item' : 'items'} found.`
-    : announceAll ? `Showing all ${section.items.length} navigation items.` : '';
-  lastNavigationQuery = query;
+}
+
+function updateNavigationIsolation() {
+  const isolateDashboard = navOpen && window.matchMedia('(max-width: 760px)').matches;
+  appFrame.inert = isolateDashboard;
+  panel.inert = isolateDashboard;
 }
 
 function setNavigation(open) {
+  if (open && panelVisible) setPanel(false);
+  if (open && !manageWidgetsPanel.hidden && window.matchMedia('(max-width: 760px)').matches) {
+    if (widgetConfigurationChanged()) {
+      requestCloseWidgetManager(navToggle);
+      return;
+    }
+    closeWidgetManager(false);
+  }
   navOpen = open;
   nav.hidden = !open;
   shell.classList.toggle('nav-closed', !open);
   navToggle.setAttribute('aria-expanded', String(open));
   navToggle.setAttribute('aria-label', open ? 'Close navigation panel' : 'Open navigation panel');
+  navToggle.dataset.tooltip = navToggle.getAttribute('aria-label');
   for (const button of sectionButtons) {
-    const selected = button.dataset.section === currentSection;
-    button.setAttribute('aria-expanded', String(open && selected));
-    button.setAttribute('aria-pressed', String(selected));
-    button.classList.toggle('is-active', selected);
+    const sectionId = button.dataset.section;
+    const section = sections[sectionId];
+    const selectedMenu = sectionId === menuSection;
+    const currentPage = sectionId === currentPageSection;
+    const badge = section.items.find(item => item.badge)?.badge;
+    button.setAttribute('aria-expanded', String(open && selectedMenu));
+    button.setAttribute('aria-label', `${section.label.replace('&', 'and')}${badge ? `, ${badge} notifications` : ''}`);
+    button.dataset.tooltip = section.label;
+    button.classList.toggle('is-active', open ? selectedMenu : currentPage);
+    if (currentPage) button.setAttribute('aria-current', 'location');
+    else button.removeAttribute('aria-current');
   }
+  for (const link of directNavLinks) {
+    if (link.dataset.page === currentPage) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+    link.classList.toggle('is-active', link.dataset.page === currentPage);
+  }
+  updateNavigationIsolation();
+}
+
+function focusCurrentNavigationItem() {
+  const currentLink = sectionNav.querySelector('a[aria-current="page"]');
+  const firstLink = sectionNav.querySelector('a');
+  (currentLink || firstLink)?.focus();
+}
+
+function navigateToPage(pageId, pageLabel, sectionId) {
+  currentPage = pageId;
+  currentPageSection = sectionId;
+  renderNavigation();
+  setNavigation(false);
+  window.history.replaceState(null, '', `#${pageId}`);
+  dashboardStatus.textContent = pageId === 'home'
+    ? 'Dashboard home is already open.'
+    : `${pageLabel} is not available in this static prototype.`;
+  mainHeading.focus();
 }
 
 function setPanel(open) {
+  if (open && !manageWidgetsPanel.hidden) {
+    if (widgetConfigurationChanged()) {
+      openInboxAfterWidgetDiscard = true;
+      requestCloseWidgetManager(panelOpen);
+      return;
+    }
+    closeWidgetManager(false);
+  }
   panelVisible = open;
   panel.hidden = !open;
   shell.classList.toggle('panel-closed', !open);
   panelOpen.setAttribute('aria-expanded', String(open));
-  panelOpen.setAttribute('aria-label', open ? 'Close notifications' : 'Open notifications');
+  panelOpen.setAttribute('aria-label', open ? 'Close inbox' : 'Open inbox');
+  panelOpen.dataset.tooltip = panelOpen.getAttribute('aria-label');
   panelOpen.classList.toggle('is-active', open);
+  updateNavigationIsolation();
 }
 
 function updateAccountSelectionCount() {
@@ -393,7 +553,7 @@ function showAccountNotification() {
   window.cancelAnimationFrame(accountNotificationFrame);
   accountNotificationAnnouncement.textContent = '';
   accountNotificationFrame = window.requestAnimationFrame(() => {
-    accountNotificationAnnouncement.textContent = `Account selection updated. ${message}`;
+    accountNotificationAnnouncement.textContent = `Account selection updated. ${message} Dashboard figures and records updated.`;
   });
 }
 
@@ -428,6 +588,7 @@ document.querySelector('#apply-account-selection').addEventListener('click', () 
   if (changed) {
     appliedAccountIds = new Set(draftAccountIds);
     updateAccountSelectorLabel();
+    updateDashboard();
   }
   closeAccountSelector();
   if (changed) showAccountNotification();
@@ -437,6 +598,7 @@ accountSelectorDialog.addEventListener('close', () => {
   discardAccountSelectionDraft();
 });
 document.querySelector('#account-notification-close').addEventListener('click', () => {
+  if (accountNotification.contains(document.activeElement)) accountSelectorTrigger.focus();
   accountNotification.hidden = true;
   window.cancelAnimationFrame(accountNotificationFrame);
   accountNotificationAnnouncement.textContent = '';
@@ -445,55 +607,308 @@ updateAccountSelectorLabel();
 renderAccountOptions();
 updateAccountSelectionCount();
 
-navToggle.addEventListener('click', () => setNavigation(!navOpen));
-document.querySelector('#nav-close').addEventListener('click', () => {
-  setNavigation(false);
-  navToggle.focus();
+navToggle.addEventListener('click', () => {
+  if (navOpen) {
+    setNavigation(false);
+    return;
+  }
+  if (!sections[menuSection].items.length) menuSection = lastMenuSection;
+  lastNavigationTrigger = navToggle;
+  renderNavigation();
+  setNavigation(true);
+  focusCurrentNavigationItem();
 });
 for (const button of sectionButtons) {
   button.addEventListener('click', () => {
-    if (navOpen && currentSection === button.dataset.section) {
+    const sectionId = button.dataset.section;
+    if (navOpen && menuSection === sectionId) {
       setNavigation(false);
       return;
     }
-    currentSection = button.dataset.section;
-    search.value = '';
+    menuSection = sectionId;
+    lastMenuSection = sectionId;
+    lastNavigationTrigger = button;
     renderNavigation();
     setNavigation(true);
+    focusCurrentNavigationItem();
   });
 }
-panelOpen.addEventListener('click', () => setPanel(!panelVisible));
+for (const link of directNavLinks) {
+  link.addEventListener('click', event => {
+    event.preventDefault();
+    const pageId = link.dataset.page;
+    navigateToPage(pageId, sections[pageId].label, pageId);
+  });
+}
+sectionNav.addEventListener('click', event => {
+  const link = event.target.closest('a[data-page]');
+  if (!link) return;
+  event.preventDefault();
+  const section = sections[menuSection];
+  const item = section.items.find(entry => entry.id === link.dataset.page);
+  if (item) navigateToPage(item.id, item.label, menuSection);
+});
+panelOpen.addEventListener('click', () => {
+  if (!panelVisible && navOpen) setNavigation(false);
+  setPanel(!panelVisible);
+});
 document.querySelector('#panel-close').addEventListener('click', () => {
   setPanel(false);
   panelOpen.focus();
 });
-search.addEventListener('input', () => {
-  if (!navOpen) setNavigation(true);
-  renderNavigation(Boolean(lastNavigationQuery) && !search.value.trim());
-});
-document.querySelector('#search-form').addEventListener('submit', event => event.preventDefault());
 document.querySelector('#dashboard-search-form').addEventListener('submit', event => event.preventDefault());
 document.querySelector('#invoice-search-form').addEventListener('submit', event => event.preventDefault());
 
-function filterRows(input, rows, label) {
-  const query = input.value.trim().toLowerCase();
-  let visibleCount = 0;
-  for (const row of rows) {
-    const visible = !query || row.dataset.searchText.includes(query);
-    row.hidden = !visible;
-    if (visible) visibleCount += 1;
-  }
-  dashboardStatus.textContent = query
-    ? `${visibleCount} ${label} ${visibleCount === 1 ? 'result' : 'results'} found.`
-    : `Showing all ${visibleCount} ${label}.`;
-}
-
 const leaseRows = [...document.querySelectorAll('#lease-rows tr')];
 const invoiceRows = [...document.querySelectorAll('#invoice-rows tr')];
-dashboardSearch.addEventListener('input', () => {
-  filterRows(dashboardSearch, [...leaseRows, ...invoiceRows], 'dashboard');
+const numberFormat = new Intl.NumberFormat('en-US');
+const currencyFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function updateDashboard() {
+  const totals = accounts.reduce((result, account) => {
+    if (appliedAccountIds.has(account.id)) {
+      for (const key of Object.keys(result)) result[key] += account.metrics[key];
+    }
+    return result;
+  }, { active: 0, maturing: 0, expired: 0, pastDue: 0 });
+  document.querySelector('#active-contracts-value').textContent = numberFormat.format(totals.active);
+  document.querySelector('#maturing-contracts-value').textContent = numberFormat.format(totals.maturing);
+  document.querySelector('#expired-contracts-value').textContent = numberFormat.format(totals.expired);
+  document.querySelector('#past-due-value').textContent = `USD ${currencyFormat.format(totals.pastDue)}`;
+
+  const dashboardQuery = dashboardSearch.value.trim().toLowerCase();
+  const invoiceQuery = invoiceSearch.value.trim().toLowerCase();
+  for (const row of [...leaseRows, ...invoiceRows]) {
+    row.hidden = !appliedAccountIds.has(row.dataset.accountId)
+      || !row.dataset.searchText.includes(dashboardQuery)
+      || (invoiceRows.includes(row) && !row.dataset.searchText.includes(invoiceQuery));
+  }
+  const visibleLeases = leaseRows.filter(row => !row.hidden).length;
+  const visibleInvoices = invoiceRows.filter(row => !row.hidden).length;
+  document.querySelector('#lease-summary').textContent = `Ordered by most recent | Showing ${visibleLeases} of ${numberFormat.format(totals.active)} agreements`;
+  document.querySelector('#lease-empty').hidden = visibleLeases > 0;
+  document.querySelector('#invoice-empty').hidden = visibleInvoices > 0;
+}
+
+function updateWidgetManager() {
+  const rows = new Map([...widgetManagerList.querySelectorAll('.widget-option')].map(row => [row.dataset.widgetId, row]));
+  for (const widgetId of draftWidgetOrder) {
+    const row = rows.get(widgetId);
+    if (!row) throw new Error(`Missing widget manager row: ${widgetId}`);
+    widgetManagerList.append(row);
+  }
+  const orderedRows = [...widgetManagerList.querySelectorAll('.widget-option')];
+  orderedRows.forEach((row, index) => {
+    const widgetId = row.dataset.widgetId;
+    row.querySelector('.widget-checkbox').checked = draftWidgetVisibility.has(widgetId);
+    row.querySelector('[data-widget-move="up"]').disabled = index === 0;
+    row.querySelector('[data-widget-move="down"]').disabled = index === orderedRows.length - 1;
+  });
+}
+
+function announceWidgetPosition(widgetId) {
+  const row = widgetManagerList.querySelector(`[data-widget-id="${widgetId}"]`);
+  const label = row.querySelector('label').textContent.trim();
+  const message = `${label} moved to position ${draftWidgetOrder.indexOf(widgetId) + 1} of ${draftWidgetOrder.length}.`;
+  widgetManagerStatus.textContent = message;
+}
+
+function moveWidget(widgetId, targetIndex) {
+  const sourceIndex = draftWidgetOrder.indexOf(widgetId);
+  if (sourceIndex < 0 || targetIndex < 0 || targetIndex >= draftWidgetOrder.length || sourceIndex === targetIndex) return;
+  draftWidgetOrder.splice(sourceIndex, 1);
+  draftWidgetOrder.splice(targetIndex, 0, widgetId);
+  updateWidgetManager();
+  applyWidgetConfiguration(draftWidgetOrder, draftWidgetVisibility);
+  announceWidgetPosition(widgetId);
+}
+
+function applyWidgetConfiguration(order = draftWidgetOrder, visibility = draftWidgetVisibility) {
+  for (const widgetId of order) {
+    const card = workspaceGrid.querySelector(`[data-widget-id="${widgetId}"]`);
+    if (!card) throw new Error(`Missing dashboard widget: ${widgetId}`);
+    card.hidden = !visibility.has(widgetId);
+    workspaceGrid.append(card);
+  }
+}
+
+function widgetConfigurationChanged() {
+  return appliedWidgetOrder.some((widgetId, index) => draftWidgetOrder[index] !== widgetId)
+    || draftWidgetVisibility.size !== appliedWidgetVisibility.size
+    || [...draftWidgetVisibility].some(widgetId => !appliedWidgetVisibility.has(widgetId));
+}
+
+function openWidgetManager() {
+  if (!manageWidgetsPanel.hidden) {
+    requestCloseWidgetManager(manageWidgetsTrigger);
+    return;
+  }
+  if (panelVisible) setPanel(false);
+  draftWidgetOrder = [...appliedWidgetOrder];
+  draftWidgetVisibility = new Set(appliedWidgetVisibility);
+  widgetManagerStatus.textContent = '';
+  updateWidgetManager();
+  applyWidgetConfiguration(draftWidgetOrder, draftWidgetVisibility);
+  manageWidgetsPanel.hidden = false;
+  shell.classList.add('widget-manager-open');
+  shell.classList.remove('panel-closed');
+  manageWidgetsTrigger.setAttribute('aria-expanded', 'true');
+  manageWidgetsTitle.focus();
+}
+
+function closeWidgetManager(restoreFocus = true) {
+  if (manageWidgetsPanel.hidden) return;
+  manageWidgetsPanel.hidden = true;
+  shell.classList.remove('widget-manager-open');
+  shell.classList.add('panel-closed');
+  manageWidgetsTrigger.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) manageWidgetsTrigger.focus();
+}
+
+function requestCloseWidgetManager(returnFocus = document.activeElement) {
+  if (manageWidgetsPanel.hidden) return;
+  if (!widgetConfigurationChanged()) {
+    closeWidgetManager();
+    return;
+  }
+  discardReturnFocus = returnFocus instanceof HTMLElement ? returnFocus : manageWidgetsTrigger;
+  widgetDiscardDialog.showModal();
+  widgetDiscardKeep.focus();
+}
+
+function closeWidgetDiscardDialog(restoreFocus = true) {
+  if (widgetDiscardDialog.open) widgetDiscardDialog.close();
+  if (restoreFocus && discardReturnFocus?.isConnected) discardReturnFocus.focus();
+  discardReturnFocus = null;
+}
+
+applyWidgetConfiguration();
+manageWidgetsTrigger.addEventListener('click', openWidgetManager);
+document.querySelector('#manage-widgets-close').addEventListener('click', event => requestCloseWidgetManager(event.currentTarget));
+document.querySelector('#manage-widgets-cancel').addEventListener('click', event => requestCloseWidgetManager(event.currentTarget));
+document.querySelector('#manage-widgets-save').addEventListener('click', () => {
+  appliedWidgetOrder = [...draftWidgetOrder];
+  appliedWidgetVisibility = new Set(draftWidgetVisibility);
+  dashboardStatus.textContent = 'Dashboard widgets saved.';
+  closeWidgetManager();
 });
-invoiceSearch.addEventListener('input', () => filterRows(invoiceSearch, invoiceRows, 'invoice'));
+document.querySelector('#widget-discard-confirm').addEventListener('click', () => {
+  const shouldOpenInbox = openInboxAfterWidgetDiscard;
+  openInboxAfterWidgetDiscard = false;
+  closeWidgetDiscardDialog(false);
+  draftWidgetOrder = [...appliedWidgetOrder];
+  draftWidgetVisibility = new Set(appliedWidgetVisibility);
+  updateWidgetManager();
+  applyWidgetConfiguration(draftWidgetOrder, draftWidgetVisibility);
+  dashboardStatus.textContent = 'Widget changes discarded.';
+  closeWidgetManager(!shouldOpenInbox);
+  if (shouldOpenInbox) setPanel(true);
+});
+widgetDiscardKeep.addEventListener('click', () => {
+  openInboxAfterWidgetDiscard = false;
+  closeWidgetDiscardDialog();
+});
+widgetDiscardDialog.addEventListener('cancel', event => {
+  event.preventDefault();
+  openInboxAfterWidgetDiscard = false;
+  closeWidgetDiscardDialog();
+});
+manageWidgetsPanel.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  event.preventDefault();
+  requestCloseWidgetManager(event.target);
+});
+widgetManagerList.addEventListener('change', event => {
+  const checkbox = event.target.closest('.widget-checkbox');
+  if (!checkbox) return;
+  const row = checkbox.closest('.widget-option');
+  const widgetId = row.dataset.widgetId;
+  if (checkbox.checked) draftWidgetVisibility.add(widgetId);
+  else draftWidgetVisibility.delete(widgetId);
+  const message = `${row.querySelector('label').textContent.trim()} ${checkbox.checked ? 'added to' : 'removed from'} the dashboard.`;
+  applyWidgetConfiguration(draftWidgetOrder, draftWidgetVisibility);
+  widgetManagerStatus.textContent = message;
+});
+widgetManagerList.addEventListener('click', event => {
+  const button = event.target.closest('[data-widget-move]');
+  if (!button || button.disabled) return;
+  const row = button.closest('.widget-option');
+  const index = draftWidgetOrder.indexOf(row.dataset.widgetId);
+  const targetIndex = index + (button.dataset.widgetMove === 'up' ? -1 : 1);
+  moveWidget(row.dataset.widgetId, targetIndex);
+  (button.disabled ? row.querySelector('.widget-order-button:not(:disabled)') : button)?.focus();
+});
+widgetManagerList.addEventListener('pointerdown', event => {
+  const handle = event.target.closest('.widget-drag-handle');
+  if (!handle || event.button !== 0 || !event.isPrimary) return;
+  pointerDrag = {
+    widgetId: handle.closest('.widget-option').dataset.widgetId,
+    startX: event.clientX,
+    startY: event.clientY,
+    active: false,
+    dropIndex: null,
+  };
+  handle.setPointerCapture(event.pointerId);
+});
+function updateWidgetDropTarget(event) {
+  if (!pointerDrag) return;
+  const targetRow = document.elementFromPoint(event.clientX, event.clientY)?.closest('.widget-option');
+  if (!targetRow || targetRow.dataset.widgetId === pointerDrag.widgetId) {
+    pointerDrag.dropIndex = null;
+    widgetManagerList.querySelectorAll('.is-drop-target').forEach(row => row.classList.remove('is-drop-target'));
+    return;
+  }
+  const remaining = draftWidgetOrder.filter(widgetId => widgetId !== pointerDrag.widgetId);
+  const targetIndex = remaining.indexOf(targetRow.dataset.widgetId);
+  if (targetIndex < 0) {
+    pointerDrag.dropIndex = null;
+    return;
+  }
+  const targetRect = targetRow.getBoundingClientRect();
+  pointerDrag.dropIndex = targetIndex + Number(event.clientY > targetRect.top + targetRect.height / 2);
+  widgetManagerList.querySelectorAll('.is-drop-target').forEach(row => row.classList.remove('is-drop-target'));
+  targetRow.classList.add('is-drop-target');
+}
+widgetManagerList.addEventListener('pointermove', event => {
+  if (!pointerDrag) return;
+  if (!pointerDrag.active) {
+    if (Math.hypot(event.clientX - pointerDrag.startX, event.clientY - pointerDrag.startY) < 6) return;
+    pointerDrag.active = true;
+    widgetManagerList.querySelector(`[data-widget-id="${pointerDrag.widgetId}"]`).classList.add('is-dragging');
+  }
+  updateWidgetDropTarget(event);
+});
+widgetManagerList.addEventListener('pointerup', event => {
+  if (!pointerDrag) return;
+  if (pointerDrag.active) {
+    updateWidgetDropTarget(event);
+    const { widgetId, dropIndex } = pointerDrag;
+    if (dropIndex !== null) moveWidget(widgetId, dropIndex);
+  }
+  finishWidgetPointerDrag();
+});
+function finishWidgetPointerDrag() {
+  widgetManagerList.querySelectorAll('.is-dragging, .is-drop-target').forEach(row => row.classList.remove('is-dragging', 'is-drop-target'));
+  pointerDrag = null;
+}
+widgetManagerList.addEventListener('pointercancel', finishWidgetPointerDrag);
+widgetManagerList.addEventListener('lostpointercapture', finishWidgetPointerDrag);
+
+dashboardSearch.addEventListener('input', () => {
+  updateDashboard();
+  const count = [...leaseRows, ...invoiceRows].filter(row => !row.hidden).length;
+  dashboardStatus.textContent = dashboardSearch.value.trim()
+    ? `${count} dashboard ${count === 1 ? 'result' : 'results'} found.`
+    : `Showing all ${count} dashboard.`;
+});
+invoiceSearch.addEventListener('input', () => {
+  updateDashboard();
+  const count = invoiceRows.filter(row => !row.hidden).length;
+  dashboardStatus.textContent = invoiceSearch.value.trim()
+    ? `${count} invoice ${count === 1 ? 'result' : 'results'} found.`
+    : `Showing all ${count} invoice.`;
+});
+updateDashboard();
 document.querySelector('#dashboard-refresh').addEventListener('click', () => {
   dashboardStatus.textContent = 'This prototype is showing the latest static sample data.';
 });
@@ -503,6 +918,7 @@ themeToggle.addEventListener('click', () => {
   document.documentElement.dataset.theme = theme;
   themeToggle.setAttribute('aria-pressed', String(dark));
   themeToggle.setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} theme`);
+  themeToggle.dataset.tooltip = themeToggle.getAttribute('aria-label');
   updateDashboardAssets(theme);
 });
 renderNavigation();
@@ -512,8 +928,32 @@ function setDashboardThemeInitial() {
   const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
   themeToggle.setAttribute('aria-pressed', String(theme === 'dark'));
   themeToggle.setAttribute('aria-label', `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`);
+  themeToggle.dataset.tooltip = themeToggle.getAttribute('aria-label');
   updateDashboardAssets(theme);
 }
 
 setNavigation(false);
 setPanel(false);
+window.addEventListener('resize', updateNavigationIsolation);
+skipLink.addEventListener('click', () => {
+  if (navOpen) setNavigation(false);
+});
+
+for (const button of document.querySelectorAll('.dashboard-rail [data-tooltip]')) {
+  const resetTooltip = () => {
+    if (!button.matches(':hover, :focus-visible')) delete button.dataset.tooltipDismissed;
+  };
+  button.addEventListener('pointerleave', resetTooltip);
+  button.addEventListener('blur', resetTooltip);
+}
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  for (const button of document.querySelectorAll('.dashboard-rail [data-tooltip]:hover, .dashboard-rail [data-tooltip]:focus-visible')) {
+    button.dataset.tooltipDismissed = '';
+  }
+  if (navOpen && nav.contains(document.activeElement)) {
+    event.preventDefault();
+    setNavigation(false);
+    lastNavigationTrigger.focus();
+  }
+});
