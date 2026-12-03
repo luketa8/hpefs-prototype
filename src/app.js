@@ -20,7 +20,6 @@ const dashboardStatus = document.querySelector('#dashboard-status');
 const mainHeading = document.querySelector('#main-heading');
 const dashboardContent = document.querySelector('#main-content');
 const casesContent = document.querySelector('#cases-content');
-const dashboardSearch = document.querySelector('#dashboard-search-input');
 const invoiceSearch = document.querySelector('#invoice-search');
 const themeToggle = document.querySelector('#theme-toggle');
 const userMenuTrigger = document.querySelector('#user-menu');
@@ -316,7 +315,7 @@ const legacyScreens = {
     description: 'Legacy Active Contracts table with contract search, customer and contract numbers, start and maturity dates, status, last rental, billing frequency and pagination.',
   },
   'purchase-requests': {
-    file: 'A- Clicks on Purchase - filter button.png',
+    file: 'A--Clicks-on-Purchase---filter-button.jpg',
     title: 'Purchase requests',
     description: 'Legacy Requests page with the Purchase tab selected and two submitted purchase requests.',
   },
@@ -326,22 +325,22 @@ const legacyScreens = {
     description: 'Legacy Asset Request Details showing a submitted purchase, its status timeline, asset details and PO number requirements.',
   },
   documents: {
-    file: 'Widget Contract and Documents - view document.png',
+    file: 'Widget-Contract-and-Documents---view-document.jpg',
     title: 'Contract documents',
     description: 'Legacy documents table filtered to one contract, showing its completed lease agreement and document status.',
   },
-  buyout: {
+  purchase: {
     file: 'Widget Upcoming end of lease purchase.png',
-    title: 'Buyout',
-    description: 'Legacy Asset Selection screen, step 1 of 3, showing existing leased assets available for buyout.',
+    title: 'Purchase',
+    description: 'Legacy Asset Selection screen, step 1 of 3, showing existing leased assets available for purchase.',
   },
 };
-const legacyScreenDialog = document.querySelector('#legacy-screen');
+const legacyScreen = document.querySelector('#legacy-screen');
+const legacyScreenTitle = document.querySelector('#legacy-screen-title');
 const legacyScreenImage = document.querySelector('#legacy-screen-image');
 const legacyScreenError = document.querySelector('#legacy-screen-error');
 const leaseActionsPopover = document.querySelector('#lease-actions-popover');
 let legacyReturnFocus;
-let legacyDocumentTitle;
 let leaseActionsTrigger;
 
 for (const button of document.querySelectorAll('#widget-contracts .documents-button')) {
@@ -365,15 +364,20 @@ for (const button of document.querySelectorAll('[data-legacy-screen]')) {
       ? leaseActionsTrigger
       : button;
     if (leaseActionsPopover.matches(':popover-open')) leaseActionsPopover.hidePopover();
-    legacyDocumentTitle = document.title;
     document.title = `${screen.title} - HPE Financial Services Portal`;
-    document.querySelector('#legacy-screen-title').textContent = screen.title;
+    legacyScreenTitle.textContent = screen.title;
     legacyScreenError.hidden = true;
     legacyScreenError.textContent = '';
     legacyScreenImage.hidden = false;
     legacyScreenImage.alt = screen.description;
     legacyScreenImage.src = `./assets/legacy/${screen.file}`;
-    legacyScreenDialog.showModal();
+    dashboardContent.hidden = true;
+    casesContent.hidden = true;
+    legacyScreen.hidden = false;
+    skipLink.href = '#legacy-screen';
+    setNavigation(false);
+    window.scrollTo(0, 0);
+    legacyScreenTitle.focus();
   });
 }
 legacyScreenImage.addEventListener('error', () => {
@@ -381,16 +385,23 @@ legacyScreenImage.addEventListener('error', () => {
   legacyScreenError.hidden = false;
   legacyScreenError.textContent = 'This legacy screenshot could not be loaded. Return to the dashboard and check the image in assets/legacy.';
 });
-document.querySelector('#legacy-screen-close').addEventListener('click', () => legacyScreenDialog.close());
-legacyScreenDialog.addEventListener('keydown', event => {
-  if (event.key === 'Tab') {
-    event.preventDefault();
-    document.querySelector('#legacy-screen-close').focus();
-  }
-});
-legacyScreenDialog.addEventListener('close', () => {
-  document.title = legacyDocumentTitle;
-  legacyReturnFocus?.focus();
+document.querySelector('.dashboard-rail').addEventListener('click', event => {
+  if (legacyScreen.hidden || !event.target.closest('button, a')) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  navigateToPage('home', 'Home', 'home');
+}, true);
+document.querySelector('.dashboard-rail').addEventListener('keydown', event => {
+  if (legacyScreen.hidden || event.target !== userMenuTrigger || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  navigateToPage('home', 'Home', 'home');
+}, true);
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || legacyScreen.hidden || document.querySelector(':modal, :popover-open')) return;
+  event.preventDefault();
+  navigateToPage('home', 'Home', 'home');
+  if (legacyReturnFocus?.getClientRects().length) legacyReturnFocus.focus();
 });
 
 for (const button of document.querySelectorAll('[data-prototype-message]')) {
@@ -428,6 +439,7 @@ function completeSignOut() {
   signOutAfterWidgetDiscard = false;
   dashboardContent.hidden = false;
   casesContent.hidden = true;
+  legacyScreen.hidden = true;
   shell.hidden = true;
   shell.classList.remove('shell-enter');
   loginView.hidden = false;
@@ -672,6 +684,7 @@ function navigateToPage(pageId, pageLabel, sectionId, updateHistory = true) {
     closeWidgetManager(false);
   }
   const casesOpen = pageId === 'support';
+  legacyScreen.hidden = true;
   dashboardContent.hidden = casesOpen;
   casesContent.hidden = !casesOpen;
   skipLink.href = casesOpen ? '#cases-content' : '#main-content';
@@ -965,7 +978,6 @@ document.querySelector('#panel-close').addEventListener('click', () => {
   setPanel(false);
   panelOpen.focus();
 });
-document.querySelector('#dashboard-search-form').addEventListener('submit', event => event.preventDefault());
 document.querySelector('#invoice-search-form').addEventListener('submit', event => event.preventDefault());
 
 const leaseRows = [...document.querySelectorAll('#lease-rows tr')];
@@ -989,12 +1001,10 @@ function updateDashboard() {
   document.querySelector('#expired-contracts-value').textContent = numberFormat.format(totals.expired);
   document.querySelector('#past-due-value').textContent = `USD ${currencyFormat.format(totals.pastDue)}`;
 
-  const dashboardQuery = dashboardSearch.value.trim().toLowerCase();
   const invoiceQuery = invoiceSearch.value.trim().toLowerCase();
   for (const row of dashboardRows) {
     const searchText = (row.dataset.searchText ?? row.textContent).toLowerCase();
     row.hidden = !appliedAccountIds.has(row.dataset.accountId)
-      || !searchText.includes(dashboardQuery)
       || (invoiceRows.includes(row) && !searchText.includes(invoiceQuery));
   }
   const visibleLeases = leaseRows.filter(row => !row.hidden).length;
@@ -1254,13 +1264,6 @@ function finishWidgetPointerDrag() {
 widgetManagerList.addEventListener('pointercancel', finishWidgetPointerDrag);
 widgetManagerList.addEventListener('lostpointercapture', finishWidgetPointerDrag);
 
-dashboardSearch.addEventListener('input', () => {
-  updateDashboard();
-  const count = dashboardRows.filter(row => !row.hidden).length;
-  dashboardStatus.textContent = dashboardSearch.value.trim()
-    ? `${count} dashboard ${count === 1 ? 'result' : 'results'} found.`
-    : `Showing all ${count} dashboard.`;
-});
 invoiceSearch.addEventListener('input', () => {
   updateDashboard();
   const count = invoiceRows.filter(row => !row.hidden).length;

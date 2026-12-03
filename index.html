@@ -152,11 +152,6 @@
           <span>Financial Services</span>
         </a>
         <div class="dashboard-header-controls">
-          <form class="dashboard-search" id="dashboard-search-form" role="search">
-            <label class="sr-only" for="dashboard-search-input">Search contracts, invoices, reports</label>
-            <img class="dashboard-icon" data-theme-asset="header-search" src="./assets/dashboard/light/header-search.svg" alt="">
-            <input id="dashboard-search-input" type="search" placeholder="Search contracts, invoices, reports" autocomplete="off">
-          </form>
           <button class="account-selector" id="account-selector-trigger" type="button" aria-controls="account-selector-dialog" aria-expanded="false" aria-haspopup="dialog">
             <span id="account-selector-label">My Accounts</span>
             <img class="dashboard-icon" data-theme-asset="account-chevron" src="./assets/dashboard/light/account-chevron.svg" alt="">
@@ -460,6 +455,14 @@
           </div>
           <p class="sr-only" id="cases-status" role="status" aria-live="polite" aria-atomic="true"></p>
         </main>
+        <main class="legacy-screen" id="legacy-screen" tabindex="-1" aria-labelledby="legacy-screen-title" hidden>
+          <h1 class="sr-only" id="legacy-screen-title" tabindex="-1" aria-describedby="legacy-screen-description"></h1>
+          <p class="sr-only" id="legacy-screen-description">Static legacy screenshot for this demo. Controls inside the image are not interactive. Use the sidebar or press Escape to return to the dashboard.</p>
+          <p class="legacy-screen__error" id="legacy-screen-error" role="alert" hidden></p>
+          <div class="legacy-screen__image">
+            <img id="legacy-screen-image" alt="">
+          </div>
+        </main>
       </div>
     </div>
 
@@ -598,21 +601,10 @@
     </div>
   </dialog>
   <div class="lease-actions-popover" id="lease-actions-popover" popover role="group" aria-label="End-of-lease actions">
-    <button type="button" data-legacy-screen="buyout">Buyout</button>
+    <button type="button" data-legacy-screen="purchase">Purchase</button>
     <button type="button" data-prototype-message="Extending an agreement is not available in this static prototype.">Extend</button>
     <button type="button" data-prototype-message="Collecting assets is not available in this static prototype.">Collect</button>
   </div>
-  <dialog class="legacy-screen" id="legacy-screen" aria-labelledby="legacy-screen-title" aria-describedby="legacy-screen-description">
-    <div class="legacy-screen__toolbar">
-      <h2 id="legacy-screen-title"></h2>
-      <button class="dashboard-secondary-button" id="legacy-screen-close" type="button" autofocus>Back to dashboard</button>
-    </div>
-    <p class="sr-only" id="legacy-screen-description">Static legacy screenshot for this demo. Controls inside the image are not interactive. Press Escape or Back to dashboard to return.</p>
-    <p class="legacy-screen__error" id="legacy-screen-error" role="alert" hidden></p>
-    <div class="legacy-screen__image">
-      <img id="legacy-screen-image" alt="">
-    </div>
-  </dialog>
   <p class="sr-only" id="account-notification-announcement" role="status" aria-live="polite" aria-atomic="true"></p>
   <p id="dashboard-status" class="sr-only" role="status"></p>
 </body>

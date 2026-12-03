@@ -384,7 +384,7 @@ test('User menu stays on screen and uses exact 24px HPE SVGs in both themes and 
   await context.close();
 });
 
-test('legacy screenshot destinations fill the viewport and return keyboard focus', async () => {
+test('legacy screenshot destinations retain the shell and return keyboard focus', async () => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto(url);
@@ -392,9 +392,9 @@ test('legacy screenshot destinations fill the viewport and return keyboard focus
   const dashboardTitle = await page.title();
   const destinations = [
     ['[data-legacy-screen="active-contracts"]', 'active-contracts.jpg'],
-    ['#widget-leasing [data-legacy-screen="purchase-requests"]', 'A- Clicks on Purchase - filter button.png'],
+    ['#widget-leasing [data-legacy-screen="purchase-requests"]', 'A--Clicks-on-Purchase---filter-button.jpg'],
     ['#widget-leasing [data-legacy-screen="purchase-details"]', 'UEOL-request.png'],
-    ['#widget-contracts .documents-button', 'Widget Contract and Documents - view document.png'],
+    ['#widget-contracts .documents-button', 'Widget-Contract-and-Documents---view-document.jpg'],
   ];
   for (const [selector, filename] of destinations) {
     const trigger = page.locator(selector).first();
@@ -402,17 +402,21 @@ test('legacy screenshot destinations fill the viewport and return keyboard focus
     await page.keyboard.press('Enter');
     await page.locator('#legacy-screen-image').evaluate(image => image.decode());
     assert.ok(decodeURI(await page.locator('#legacy-screen-image').getAttribute('src')).endsWith(filename));
-    const geometry = await page.locator('#legacy-screen').evaluate(dialog => {
-      const rect = dialog.getBoundingClientRect();
-      const image = dialog.querySelector('img');
-      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, fit: getComputedStyle(image).objectFit };
+    const geometry = await page.locator('#legacy-screen').evaluate(main => {
+      const rect = main.getBoundingClientRect();
+      const header = document.querySelector('.dashboard-header').getBoundingClientRect();
+      const rail = document.querySelector('.dashboard-rail').getBoundingClientRect();
+      return { x: rect.x, y: rect.y, right: rect.right, bottom: rect.bottom, headerBottom: header.bottom, railRight: rail.right, fit: getComputedStyle(main.querySelector('img')).objectFit };
     });
-    assert.deepEqual(geometry, { x: 0, y: 0, width: 1440, height: 900, fit: 'contain' });
-    assert.equal(await page.locator('#legacy-screen-close').evaluate(button => button === document.activeElement), true);
-    await page.keyboard.press('Tab');
-    assert.equal(await page.locator('#legacy-screen-close').evaluate(button => button === document.activeElement), true);
-    await page.keyboard.press('Shift+Tab');
-    assert.equal(await page.locator('#legacy-screen-close').evaluate(button => button === document.activeElement), true);
+    assert.equal(geometry.x, geometry.railRight);
+    assert.equal(geometry.y, geometry.headerBottom);
+    assert.equal(geometry.right, 1440);
+    assert.equal(geometry.bottom, 900);
+    assert.equal(geometry.fit, 'contain');
+    assert.equal(await page.locator('#legacy-screen-title').evaluate(heading => heading === document.activeElement), true);
+    assert.equal(await page.getByRole('main').count(), 1);
+    assert.equal(await page.locator('.skip-link').getAttribute('href'), '#legacy-screen');
+    assert.equal(await page.locator('#legacy-screen-close').count(), 0);
     assert.deepEqual((await new AxeBuilder({ page }).include('#legacy-screen').analyze()).violations, []);
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#legacy-screen').isVisible(), false);
@@ -422,15 +426,60 @@ test('legacy screenshot destinations fill the viewport and return keyboard focus
   await page.setViewportSize({ width: 320, height: 600 });
   await page.locator('#widget-contracts .documents-button').last().click();
   await page.locator('#legacy-screen-image').evaluate(image => image.decode());
-  const mobile = await page.locator('#legacy-screen').evaluate(dialog => ({
-    width: dialog.clientWidth,
-    height: dialog.clientHeight,
-    overflow: dialog.scrollWidth > dialog.clientWidth || dialog.scrollHeight > dialog.clientHeight,
+  const mobile = await page.locator('#legacy-screen').evaluate(main => ({
+    width: main.clientWidth,
+    bottom: main.getBoundingClientRect().bottom,
+    overflow: main.scrollWidth > main.clientWidth || main.scrollHeight > main.clientHeight,
   }));
-  assert.deepEqual(mobile, { width: 320, height: 600, overflow: false });
-  await page.locator('#legacy-screen-close').click();
+  assert.deepEqual(mobile, { width: 264, bottom: 600, overflow: false });
+  assert.equal(await page.locator('.dashboard-header').isVisible(), true);
+  await page.locator('#home-link').click();
   assert.equal(await page.locator('#legacy-screen').isVisible(), false);
   await context.close();
+});
+
+test('sidebar controls return from screenshots without performing their actions', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  await page.goto(url);
+  await openShell(page);
+  const controls = ['#nav-toggle', '[data-section="invoices"]', '#home-link', '[data-page="support"]', '#panel-open', '#theme-toggle', '#user-menu'];
+  for (const selector of controls) {
+    await page.locator('[data-legacy-screen="active-contracts"]').click();
+    await page.locator(`.dashboard-rail ${selector}`).click();
+    assert.equal(await page.locator('#legacy-screen').isHidden(), true, selector);
+    assert.equal(await page.locator('#main-heading').evaluate(heading => heading === document.activeElement), true, selector);
+    assert.equal(await page.locator('#local-nav').isHidden(), true, selector);
+    assert.equal(await page.locator('#side-panel').isHidden(), true, selector);
+    assert.equal(await page.locator('#cases-content').isHidden(), true, selector);
+    assert.equal(await page.locator('#user-menu-popover').evaluate(popover => popover.matches(':popover-open')), false, selector);
+    assert.notEqual(await page.locator('html').getAttribute('data-theme'), 'dark', selector);
+  }
+  await page.locator('[data-legacy-screen="active-contracts"]').click();
+  await page.locator('#user-menu').focus();
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.locator('#legacy-screen').isHidden(), true);
+  assert.equal(await page.locator('#user-menu-popover').evaluate(popover => popover.matches(':popover-open')), false);
+  await page.close();
+});
+
+test('screenshots preserve header account selection and unsaved widget edits', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  await page.goto(url);
+  await openShell(page);
+  await page.locator('#manage-widgets-trigger').click();
+  await page.locator('#widget-toggle-support').uncheck();
+  await page.locator('[data-legacy-screen="active-contracts"]').click();
+  await page.locator('#account-selector-trigger').click();
+  assert.equal(await page.locator('#account-selector-dialog').isVisible(), true);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#legacy-screen').isVisible(), true);
+  await page.locator('#home-link').click();
+  assert.equal(await page.locator('#manage-widgets-panel').isVisible(), true);
+  assert.equal(await page.locator('#widget-toggle-support').isChecked(), false);
+  await page.locator('#manage-widgets-cancel').click();
+  assert.equal(await page.locator('#widget-discard-dialog').isVisible(), true);
+  await page.locator('#widget-discard-keep').click();
+  await page.close();
 });
 
 test('My Cases opens from Support, filters sample cases and paginates without enabling case details', async () => {
@@ -672,31 +721,30 @@ test('My Cases is accessible in both themes and scrolls only its table at narrow
   await context.close();
 });
 
-test('end-of-lease Buyout opens its screenshot and restores the agreement action trigger', async () => {
+test('end-of-lease Purchase opens its screenshot and restores the agreement action trigger', async () => {
   const page = await browser.newPage({ reducedMotion: 'reduce' });
   await page.goto(url);
   await openShell(page);
   await page.locator('#widget-leasing [data-legacy-screen="purchase-requests"]').click();
   await page.locator('#legacy-screen-image').evaluate(image => image.decode());
-  await page.locator('#legacy-screen-close').click();
+  await page.keyboard.press('Escape');
   const trigger = page.locator('#lease-rows .row-action').first();
   await trigger.click();
   await page.keyboard.press('Tab');
-  assert.equal(await page.getByRole('button', { name: 'Buyout', exact: true }).evaluate(button => button === document.activeElement), true);
-  assert.equal(await page.locator('#lease-actions-popover').getByRole('button', { name: 'Purchase', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Purchase', exact: true }).evaluate(button => button === document.activeElement), true);
   await page.keyboard.press('Enter');
   await page.locator('#legacy-screen-image').evaluate(image => image.decode());
-  assert.equal(await page.locator('#legacy-screen-title').textContent(), 'Buyout');
+  assert.equal(await page.locator('#legacy-screen-title').textContent(), 'Purchase');
   assert.ok(decodeURI(await page.locator('#legacy-screen-image').getAttribute('src')).endsWith('/Widget Upcoming end of lease purchase.png'));
   assert.equal(await page.locator('#legacy-screen-image').isVisible(), true);
   assert.equal(await page.locator('#legacy-screen-error').isHidden(), true);
-  assert.equal(await page.locator('#legacy-screen-close').evaluate(button => button === document.activeElement), true);
+  assert.equal(await page.locator('#legacy-screen-title').evaluate(heading => heading === document.activeElement), true);
   await page.keyboard.press('Escape');
   assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
   assert.equal(await page.locator('#lease-actions-popover').evaluate(popover => popover.matches(':popover-open')), false);
   await trigger.click();
   await page.keyboard.press('Tab');
-  assert.equal(await page.getByRole('button', { name: 'Buyout', exact: true }).evaluate(button => button === document.activeElement), true);
+  assert.equal(await page.getByRole('button', { name: 'Purchase', exact: true }).evaluate(button => button === document.activeElement), true);
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#lease-actions-popover').evaluate(popover => popover.matches(':popover-open')), false);
   assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
@@ -707,7 +755,7 @@ test('end-of-lease Buyout opens its screenshot and restores the agreement action
   await page.close();
 });
 
-test('missing legacy images expose an error and keep a working return control', async () => {
+test('missing legacy images expose an error and permit returning via the sidebar', async () => {
   const page = await browser.newPage({ reducedMotion: 'reduce' });
   await page.route('**/assets/legacy/**', route => route.fulfill({ status: 404, body: 'Not found' }));
   await page.goto(url);
@@ -716,8 +764,8 @@ test('missing legacy images expose an error and keep a working return control', 
   await page.locator('#legacy-screen-error').waitFor({ state: 'visible' });
   assert.match(await page.getByRole('alert').textContent(), /could not be loaded/);
   assert.equal(await page.locator('#legacy-screen-image').isVisible(), false);
-  await page.locator('#legacy-screen-close').click();
-  assert.equal(await page.getByRole('button', { name: '1 Purchase request', exact: true }).evaluate(button => button === document.activeElement), true);
+  await page.locator('#home-link').click();
+  assert.equal(await page.locator('#main-heading').evaluate(heading => heading === document.activeElement), true);
   await page.close();
 });
 
@@ -1297,11 +1345,7 @@ test('menu flyouts select destinations, dismiss with Escape and isolate mobile c
   await page.locator('#local-nav').waitFor({ state: 'hidden' });
   assert.equal(await page.locator('.app-frame').evaluate(frame => frame.inert), false);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'main-content');
-  await page.locator('#dashboard-search-input').fill('expired');
-  assert.equal(await page.locator('#lease-rows tr:visible').count(), 2);
-  assert.equal(await page.locator('#invoice-rows tr:visible').count(), 0);
-  assert.equal(await page.locator('#dashboard-status').textContent(), '2 dashboard results found.');
-  await page.locator('#dashboard-search-input').fill('');
+  assert.equal(await page.locator('#dashboard-search-input').count(), 0);
   assert.equal(await page.locator('#lease-rows tr:visible').count(), 5);
   await page.locator('#invoice-search').fill('INV-261003');
   assert.equal(await page.locator('#invoice-rows tr:visible').count(), 1);
@@ -1399,7 +1443,7 @@ test('sign-in fades in the dashboard unless reduced motion is requested', async 
   }
 });
 
-test('account selection updates metrics and composes with searches', async () => {
+test('account selection updates metrics and composes with invoice search', async () => {
   const page = await browser.newPage();
   await page.goto(url);
   await openShell(page);
@@ -1435,17 +1479,10 @@ test('account selection updates metrics and composes with searches', async () =>
   await page.locator('#account-notification-close').click();
   assert.equal(await page.evaluate(() => document.activeElement.id), 'account-selector-trigger');
 
-  await page.locator('#dashboard-search-input').fill('inv');
   await page.locator('#invoice-search').fill('261003');
   assert.equal(await page.locator('#invoice-rows tr:visible').count(), 1);
   assert.equal(await page.locator('#invoice-summary').textContent(), 'Ordered by due date | Showing 1 of 2 invoices');
-  assert.deepEqual(await widgetRows(), [0, 1, 1, 0, 0]);
-  await page.locator('#dashboard-search-input').fill('expired');
-  assert.equal(await page.locator('#invoice-rows tr:visible').count(), 0);
-  assert.equal(await page.locator('#invoice-summary').textContent(), 'Ordered by due date | Showing 0 of 2 invoices');
-  assert.equal(await page.locator('#lease-empty').isVisible(), true);
-  await page.locator('#dashboard-search-input').fill('');
-  assert.equal(await page.locator('#invoice-rows tr:visible').count(), 1);
+  assert.deepEqual(await widgetRows(), [2, 1, 2, 2, 2]);
   await page.locator('#invoice-search').fill('');
   await page.locator('#invoice-search').fill('CT-2026-0156');
   assert.equal(await page.locator('#invoice-rows tr:visible').count(), 1);
@@ -1489,13 +1526,10 @@ test('account selection updates metrics and composes with searches', async () =>
   assert.deepEqual(visibleAccountIds, ['561957916']);
   await page.locator('#invoice-search').fill('no matching invoice');
   assert.deepEqual(await widgetRows(), [0, 0, 1, 2, 2]);
-  await page.locator('#dashboard-search-input').fill('Purchase for Germany');
-  assert.deepEqual(await widgetRows(), [0, 0, 0, 1, 0]);
-  assert.match(await page.locator('#request-summary').textContent(), /Showing 1 of 2 requests/);
+  assert.match(await page.locator('#request-summary').textContent(), /Showing 2 of 2 requests/);
   await page.locator('[data-legacy-screen="purchase-details"]').click();
   assert.equal(await page.locator('#legacy-screen').isVisible(), true);
   await page.keyboard.press('Escape');
-  await page.locator('#dashboard-search-input').fill('');
   assert.deepEqual(await widgetRows(), [0, 0, 1, 2, 2]);
   await page.close();
 });
@@ -2239,7 +2273,7 @@ test('contract document actions fit desktop and remain reachable in narrow scrol
   const button = page.locator('#widget-contracts .documents-button').first();
   await button.click();
   await page.locator('#legacy-screen-image').evaluate(image => image.decode());
-  assert.ok(decodeURI(await page.locator('#legacy-screen-image').getAttribute('src')).endsWith('/Widget Contract and Documents - view document.png'));
+  assert.ok(decodeURI(await page.locator('#legacy-screen-image').getAttribute('src')).endsWith('/Widget-Contract-and-Documents---view-document.jpg'));
   await page.keyboard.press('Escape');
   assert.equal(await button.evaluate(element => element === document.activeElement), true);
   await context.close();
