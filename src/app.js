@@ -738,7 +738,9 @@ function renderAccountOptions() {
     const checkbox = document.createElement('input');
     const details = document.createElement('span');
     const name = document.createElement('span');
-    const metadata = document.createElement('span');
+    const numberLine = document.createElement('span');
+    const partyNumberLabel = document.createElement('span');
+    const partyNumber = document.createElement('span');
     const accountDetails = document.createElement('span');
 
     label.className = 'account-selector__row';
@@ -747,35 +749,42 @@ function renderAccountOptions() {
     checkbox.id = `account-checkbox-${account.id}`;
     checkbox.dataset.accountId = account.id;
     checkbox.checked = draftAccountIds.has(account.id);
-    checkbox.setAttribute('aria-labelledby', `account-name-${account.id}`);
     details.className = 'account-selector__details';
-    metadata.className = 'account-selector__metadata';
-    metadata.id = `account-id-details-${account.id}`;
-    metadata.textContent = `Party ID ${account.partyId}  |  Account ID ${account.id}`;
     name.className = 'account-selector__name';
     name.id = `account-name-${account.id}`;
     name.textContent = account.name;
+    numberLine.className = 'account-selector__metadata';
+    numberLine.id = `account-number-${account.id}`;
+    partyNumberLabel.className = 'sr-only';
+    partyNumberLabel.textContent = 'Party number ';
+    partyNumber.className = 'account-selector__party-number';
+    partyNumber.textContent = account.partyId;
+    numberLine.append(partyNumberLabel, partyNumber);
     accountDetails.className = 'account-selector__metadata';
     accountDetails.id = `account-location-${account.id}`;
-    accountDetails.textContent = `${account.country}  |  Customer code ${account.customerCode}`;
-    details.append(name, metadata, accountDetails);
-    const descriptionIds = [metadata.id, accountDetails.id];
+    accountDetails.textContent = account.country;
+    details.append(name, numberLine, accountDetails);
 
     if (account.businessUnit) {
       const businessUnit = document.createElement('span');
       businessUnit.className = account.emphasizeBusinessUnit
         ? 'account-selector__business-unit account-selector__business-unit--emphasis'
         : 'account-selector__business-unit';
-      businessUnit.id = `account-business-unit-${account.id}`;
-      businessUnit.textContent = account.emphasizeBusinessUnit
-        ? account.businessUnit
-        : `Business unit: ${account.businessUnit}`;
-      details.append(businessUnit);
-      descriptionIds.push(businessUnit.id);
+      businessUnit.textContent = ` ${account.businessUnit}`;
+      numberLine.append(businessUnit);
     }
-    checkbox.setAttribute('aria-describedby', descriptionIds.join(' '));
+    checkbox.setAttribute('aria-labelledby', `${name.id} ${numberLine.id}`);
+    checkbox.setAttribute('aria-describedby', accountDetails.id);
 
     label.append(checkbox, details);
+    item.dataset.searchText = [
+      account.name,
+      account.country,
+      account.partyId,
+      account.id,
+      account.customerCode,
+      account.businessUnit,
+    ].filter(Boolean).join(' ').toLowerCase();
     item.append(label);
     accountOptions.append(item);
   }
@@ -784,7 +793,7 @@ function renderAccountOptions() {
 function filterAccountOptions() {
   const query = accountSearch.value.trim().toLowerCase();
   for (const item of accountOptions.children) {
-    item.hidden = !item.textContent.toLowerCase().includes(query);
+    item.hidden = !item.dataset.searchText.includes(query);
   }
 }
 

@@ -2392,6 +2392,85 @@ test('manage widgets reorder controls remain visible in dark theme', async () =>
   await page.close();
 });
 
+test('account selector simplifies row details while preserving accessible names and searchable account data', async () => {
+  const page = await browser.newPage();
+  await page.goto(url);
+  await openShell(page);
+  await page.locator('#account-selector-trigger').click();
+
+  assert.equal(await page.locator('#account-search').getAttribute('placeholder'), 'Search name, country or number');
+  assert.equal(await page.locator('#account-options li').count(), 6);
+  assert.deepEqual(
+    await page.locator('#account-options li').evaluateAll(items => items.slice(0, 3).map(item => {
+      const details = item.querySelector('.account-selector__details');
+      return [...details.children].map(element => ({
+        className: element.className,
+        text: element.matches('.account-selector__metadata')
+          ? [
+            element.querySelector('.account-selector__party-number')?.textContent,
+            element.querySelector('.account-selector__business-unit')?.textContent,
+          ].filter(Boolean).join('').trim() || element.innerText.trim()
+          : element.innerText.trim(),
+      }));
+    })),
+    [
+      [
+        { className: 'account-selector__name', text: 'KST Data Inc.' },
+        { className: 'account-selector__metadata', text: '1041021917 Managed services' },
+        { className: 'account-selector__metadata', text: 'United Kingdom' },
+      ],
+      [
+        { className: 'account-selector__name', text: 'KST Data Inc.' },
+        { className: 'account-selector__metadata', text: '1041021917 Enterprise infrastructure' },
+        { className: 'account-selector__metadata', text: 'United Kingdom' },
+      ],
+      [
+        { className: 'account-selector__name', text: 'Hewlett Packard Enterprise / Enduser Entity Name plc' },
+        { className: 'account-selector__metadata', text: '1041032200 GreenLake services' },
+        { className: 'account-selector__metadata', text: 'Ireland' },
+      ],
+    ],
+  );
+  assert.equal(await page.locator('#account-options').innerText().then(text => /Party ID|Account ID|Customer code|Business unit:/.test(text)), false);
+  assert.equal(await page.locator('#account-options').innerText().then(text => text.includes('AUS / blanket access')), true);
+
+  const firstKst = page.locator('#account-checkbox-561957912');
+  const secondKst = page.locator('#account-checkbox-561957913');
+  assert.match(await firstKst.getAttribute('aria-labelledby'), /account-name-561957912 account-number-561957912/);
+  assert.match(await secondKst.getAttribute('aria-labelledby'), /account-name-561957913 account-number-561957913/);
+  assert.equal(await page.getByRole('checkbox', { name: /KST Data Inc\..*1041021917.*Managed services/ }).count(), 1);
+  assert.equal(await page.getByRole('checkbox', { name: /KST Data Inc\..*1041021917.*Enterprise infrastructure/ }).count(), 1);
+  assert.equal(await firstKst.getAttribute('aria-describedby'), 'account-location-561957912');
+  assert.equal(await page.locator('#account-location-561957912').textContent(), 'United Kingdom');
+
+  const searchResults = [
+    ['KST Data', ['561957912', '561957913', '561957914']],
+    ['Switzerland', ['561957914']],
+    ['1041032200', ['561957917']],
+    ['561957917', ['561957917']],
+    ['GPO-21006', ['561957917']],
+    ['GreenLake services', ['561957917']],
+    ['AUS / blanket access', ['561957916']],
+  ];
+  for (const [query, expectedIds] of searchResults) {
+    await page.locator('#account-search').fill(query);
+    assert.deepEqual(
+      await page.locator('#account-options li:visible input').evaluateAll(inputs => inputs.map(input => input.dataset.accountId)),
+      expectedIds,
+      `search results for ${query}`,
+    );
+  }
+
+  await page.locator('#account-search').fill('GPO-21002');
+  await secondKst.uncheck();
+  assert.equal(await page.locator('#account-selection-selected-count').textContent(), '5');
+  await page.locator('#account-search').fill('');
+  assert.equal(await secondKst.isChecked(), false);
+  await page.locator('#cancel-account-selection').click();
+  assert.equal(await secondKst.isChecked(), true, 'cancelling restores the applied selection');
+  await page.close();
+});
+
 test('widget manager stacks below the full app frame on a 320px viewport', async () => {
   const page = await browser.newPage({ viewport: { width: 320, height: 600 } });
   await page.goto(url);
