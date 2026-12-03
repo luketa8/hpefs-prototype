@@ -4,17 +4,28 @@ A static prototype that opens on the HPE Financial Services login design and tra
 
 ## Run locally
 
-Install Node.js 20 or later, then run `npm install` and `npm run dev`. Open <http://127.0.0.1:4173>. Set `PORT` to use a different local port. For browser tests, run `npx playwright install chromium` once, then `npm test`.
+Install Node.js 20 or later, then run `npm install`. Set `DEMO_PASSWORD` in your local environment before running `npm run dev`, and open <http://127.0.0.1:4173>. If the variable is missing, the password check reports that it is unavailable. Set `PORT` to use a different local port. For browser tests, run `npx playwright install chromium` once, then `npm test`.
+
+To enter the password without echoing it in a terminal, run the following and type the password when `read` waits for input:
+
+```sh
+read -rs DEMO_PASSWORD
+export DEMO_PASSWORD
+npm run dev
+```
+
+For GitHub Pages, add `PASSWORD` in repository Settings → Secrets and variables → Actions, or as a `github-pages` environment secret, before deploying. The workflow supplies it to the build as `DEMO_PASSWORD` and fails if it is missing. **This is only a demo gate, not security:** the site and assets are public, the client-side check can be bypassed, and a password verifier is published and can be attacked offline. Do not reuse a sensitive password; use access-controlled hosting to protect content.
 
 ## Build the next prototype
 
 - `src/navigation.js` contains the HPEFS side-menu sections, page labels, icons and signing badge from the content schema. The flyout follows the compact navigation design; Home and Support are working pages, while other destinations remain static placeholders.
-- The initial sign-in screen in `index.html` uses local Figma-exported branding and a muted background video without a still-image fallback or poster. The video pauses after five seconds, retaining its current frame. Reduced-motion mode shows the plain background instead. Sign in opens the sample shell; it does not authenticate. Registration and access-request actions are placeholders.
+- The initial sign-in screen in `index.html` uses local Figma-exported branding and a muted background video without a still-image fallback or poster. The video pauses after five seconds, retaining its current frame. Reduced-motion mode shows the plain background instead. Sign in prompts for the demo password before opening the sample shell; it does not authenticate or protect public files. Registration and access-request actions are placeholders.
 - The dashboard and My Cases have separate `main` elements in `index.html`; only the current page is exposed. The right `aside` is a non-modal area for contextual content.
 - Adjust the color, spacing, sizing, type and motion variables at the top of `styles.css`. HPE Graphik is loaded from HPE's hosted font service using the `"HPE Graphik", Arial, sans-serif` stack; proprietary font files are not included.
 - Dark backgrounds follow Figma node `6887:20369`: page/header `#1d1f27`, cards and the secondary-navigation flyout `#292d3a`, and icon rail `#363a46`. Light-mode surface colors are unchanged.
 - The right panel keeps the page's surface color, with a 12px gutter in the surrounding shell color (`#292d3a` in dark mode, `#f7f7f7` in light mode) so its rounded edges remain visible. With the section flyout closed, the main frame's left corners share the rail backdrop rather than exposing a differently colored patch; the right-panel gutter is unchanged.
 - The dashboard's Full page layout fills the available frame with 12/24/48px responsive gutters. KPI rows adapt to the number of visible cards, avoiding a 3+1 split; widgets use up to two columns, with a lone last widget spanning the row. The login header and content use a centered 1536px maximum.
+- The Contracts and Documents table fits typical desktop and tablet cards; on narrower cards its labelled scroll region and visible hint expose the remaining columns to keyboard and pointer users.
 - `src/app.js` handles the static login transition, section flyouts, page navigation, URL-fragment placeholders, Escape dismissal and focus return, the side panel and light/dark theme. Unimplemented destinations announce that they are unavailable in this static prototype.
 - The Recent Support Cases arrow and the Support navigation link open My Cases, based on Figma node `8253:44565`. `src/cases.js` provides search, All/Active/Closed filters, and pagination (5/10/20 items per page). Resolved and Closed cases are grouped under Closed. The page uses the ten illustrative, cross-account records from Figma, independently of dashboard account selection; totals reflect those records rather than the design's placeholder 100 items. Case numbers in both the widget and page are non-interactive; Start a new case remains an explicit placeholder. Home, the header brand, and browser Back/Forward return between views without resetting dashboard data or widget settings. Unsaved widget changes require confirmation before opening My Cases.
 - Account selection aggregates sample KPI values and filters every dashboard widget: upcoming leases, invoices, recent support cases, asset requests, and contract documents. Request-type counts are derived from the selected sample records; summaries and empty states follow the same selection. Global search composes with account selection across all widgets, while invoice search remains invoice-only. Values are illustrative, not live financial data; selections and data are not persisted. Legacy screenshots remain fixed reference images.

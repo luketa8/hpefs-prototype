@@ -59,11 +59,23 @@
             </div>
           </div>
           <a class="login-help" href="https://support.hpe.com/connect/s/">Help &amp; FAQ</a>
-          <span class="sr-only" id="prototype-disclaimer">Static prototype. Sign in opens the sample workspace; no authentication is performed.</span>
+          <span class="sr-only" id="prototype-disclaimer">Static prototype. This demo password check is not authentication and does not protect the public files.</span>
           <p class="login-notice sr-only" id="login-notice" role="status"></p>
         </div>
       </section>
     </main>
+    <dialog class="demo-gate" id="demo-gate" aria-labelledby="demo-gate-title">
+      <form class="demo-gate__form" id="demo-gate-form">
+        <h2 id="demo-gate-title">Sign in to the demo</h2>
+        <label for="demo-password">Password</label>
+        <input id="demo-password" name="password" type="password" autocomplete="current-password" aria-describedby="demo-gate-error" required autofocus>
+        <p class="demo-gate__error" id="demo-gate-error" role="alert" hidden></p>
+        <div class="demo-gate__actions">
+          <button class="login-secondary" id="demo-gate-cancel" type="button">Cancel</button>
+          <button class="login-primary" id="demo-gate-submit" type="submit">Continue</button>
+        </div>
+      </form>
+    </dialog>
     <footer class="login-footer" data-node-id="6240:499">
       <p>© Copyright 2026 Hewlett Packard Enterprise Development LP</p>
       <nav aria-label="Legal information">
@@ -334,7 +346,8 @@
                 <span class="dashboard-icon kpi-link-icon widget-arrow" aria-hidden="true"></span>
               </div>
               <p class="widget-summary" id="contracts-summary">Ordered by most recent <span aria-hidden="true">|</span> Showing 5 of 184 agreements</p>
-              <div class="table-scroll detail-table-scroll">
+              <p class="contracts-scroll-hint" id="contracts-scroll-hint">Scroll horizontally if needed to view all columns.</p>
+              <div class="table-scroll detail-table-scroll" role="region" aria-label="Contracts and documents table" aria-describedby="contracts-scroll-hint" tabindex="0">
                 <table class="detail-table contract-documents-table">
                   <caption class="sr-only">Five most recently booked contracts and their documents</caption>
                   <thead><tr><th scope="col">Contract and customer</th><th scope="col">Contract dates</th><th scope="col">Documents</th></tr></thead>

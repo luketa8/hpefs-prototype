@@ -207,7 +207,74 @@ reducedMotionPreference.addEventListener('change', () => {
 });
 playLoginVideo();
 
-document.querySelector('#sign-in').addEventListener('click', () => {
+const demoGate = document.querySelector('#demo-gate');
+const demoGateForm = document.querySelector('#demo-gate-form');
+const demoPassword = document.querySelector('#demo-password');
+const demoGateError = document.querySelector('#demo-gate-error');
+const demoGateSubmit = document.querySelector('#demo-gate-submit');
+let demoGateAttempt = 0;
+
+document.querySelector('#sign-in').addEventListener('click', () => demoGate.showModal());
+document.querySelector('#demo-gate-cancel').addEventListener('click', () => demoGate.close());
+demoGate.addEventListener('close', () => {
+  demoGateAttempt += 1;
+  demoGateForm.reset();
+  demoPassword.removeAttribute('aria-invalid');
+  demoGateError.textContent = '';
+  demoGateError.hidden = true;
+  demoGateSubmit.disabled = false;
+});
+demoPassword.addEventListener('input', () => {
+  demoPassword.removeAttribute('aria-invalid');
+  demoGateError.hidden = true;
+  demoGateError.textContent = '';
+});
+
+demoGateForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const attempt = ++demoGateAttempt;
+  const password = demoPassword.value;
+  demoGateSubmit.disabled = true;
+  demoGateError.hidden = true;
+  demoGateError.textContent = '';
+  try {
+    const response = await fetch('./demo-gate.json', { cache: 'no-store' });
+    if (!response.ok) throw new Error('Demo password configuration is unavailable.');
+    const config = await response.json();
+    if (typeof config.salt !== 'string' || typeof config.verifier !== 'string' || config.iterations !== 210000) {
+      throw new Error('Demo password configuration is invalid.');
+    }
+    const salt = Uint8Array.from(atob(config.salt), character => character.charCodeAt(0));
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: config.iterations }, key, 256);
+    if (attempt !== demoGateAttempt || !demoGate.open) return;
+    if (password !== demoPassword.value) {
+      demoGateError.textContent = 'Password changed. Try again.';
+      demoGateError.hidden = false;
+      demoPassword.focus();
+      return;
+    }
+    const verifier = btoa(String.fromCharCode(...new Uint8Array(bits)));
+    if (verifier !== config.verifier) {
+      demoPassword.setAttribute('aria-invalid', 'true');
+      demoGateError.textContent = 'Incorrect password. Try again.';
+      demoGateError.hidden = false;
+      demoPassword.focus();
+      return;
+    }
+    demoGate.close();
+    openDemoWorkspace();
+  } catch (error) {
+    if (attempt !== demoGateAttempt || !demoGate.open) return;
+    console.error('Unable to check the demo password.', error);
+    demoGateError.textContent = 'The demo password check is unavailable. Contact the prototype owner.';
+    demoGateError.hidden = false;
+  } finally {
+    if (attempt === demoGateAttempt) demoGateSubmit.disabled = false;
+  }
+});
+
+function openDemoWorkspace() {
   stopLoginVideo();
   loginNotice.textContent = '';
   loginNotice.classList.add('sr-only');
@@ -225,7 +292,7 @@ document.querySelector('#sign-in').addEventListener('click', () => {
   setNavigation(false);
   setPanel(false);
   document.querySelector('#main-heading').focus();
-});
+}
 
 const legacyScreens = {
   'active-contracts': {

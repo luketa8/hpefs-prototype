@@ -179,6 +179,18 @@ h1, h2, h3 { font-weight: 500; }
 .login-secondary-actions .login-secondary:last-child:hover { background: rgb(255 255 255 / 8%); }
 .login-help { align-self: center; margin-top: 0; color: #05cc93; font-size: 14px; font-weight: 500; line-height: 20px; text-decoration: underline; text-underline-offset: 3px; }
 .login-notice { margin: -8px 0 0; color: #e6e8e9; font-size: 14px; line-height: 20px; }
+.demo-gate { width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow-y: auto; border: 1px solid #858b92; border-radius: 16px; background: #292d3a; color: #fff; color-scheme: dark; }
+.demo-gate::backdrop { background: rgb(0 0 0 / 60%); }
+.demo-gate__form { display: flex; flex-direction: column; gap: 12px; padding: 24px; }
+.demo-gate__form h2, .demo-gate__form p { margin: 0; }
+.demo-gate__form h2 { font-size: 24px; line-height: 32px; }
+.demo-gate__form p { font-size: 14px; line-height: 20px; }
+.demo-gate__form label { margin-top: 8px; font-weight: 500; }
+.demo-gate__form input { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid #b1b9be; border-radius: 8px; background: #1d1f27; color: #fff; }
+.demo-gate__form input[aria-invalid="true"] { border-color: #ffb4a9; }
+.demo-gate__form .demo-gate__error { color: #ffb4a9; }
+.demo-gate__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 8px; }
+.demo-gate__actions .login-primary { width: auto; }
 .login-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; color: #e6e8e9; font-size: 12px; line-height: 16px; }
 .login-footer p { flex: none; margin: 0; }
 .login-footer nav { min-width: 0; }
@@ -684,17 +696,23 @@ body:has(.legacy-screen[open]) { overflow: hidden; }
 .request-table td:nth-child(3) { width: 112px; white-space: nowrap; }
 .request-table td:nth-child(4) { width: 92px; }
 .request-submit { margin-top: 20px; }
-.contract-documents-table { min-width: 669px; }
-.contract-documents-table th[scope="row"] { width: 245px; }
-.contract-documents-table td:nth-child(2) { white-space: nowrap; }
+.contracts-scroll-hint { display: none; margin: -12px 0 12px; color: var(--dashboard-body); font-size: 12px; line-height: 16px; }
+.contract-documents-table { min-width: 400px; table-layout: auto; }
+.contract-documents-table th[scope="row"] { width: auto; }
+.contract-documents-table td:nth-child(2) { white-space: normal; }
 .contract-documents-table td:last-child { width: 152px; }
-.contract-identifier { display: flex; align-items: center; gap: 8px; }
+.contract-documents-table .table-link { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.contract-documents-table .case-account { overflow-wrap: anywhere; }
+.contract-identifier { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .contract-details-button { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 6px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
 .contract-details-button img { display: block; width: 14px; height: 14px; }
-.contract-date-range { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.contract-date-range { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; white-space: normal; }
 .contract-date-range img { display: block; width: 12px; height: 12px; }
 .documents-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 4px 13px; border: 1px solid transparent; border-radius: 999px; background: rgb(0 0 0 / 4%); color: var(--dashboard-text); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .contract-details-button:hover { background: var(--dashboard-active); }
+@container (max-width: 448px) {
+  .contracts-scroll-hint { display: block; }
+}
 @media (hover: hover) {
   .dashboard-content [data-legacy-screen]:hover:not(:focus-visible),
   .dashboard-content [popovertarget]:hover:not(:focus-visible),

@@ -2,10 +2,12 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createDemoGate } from './demo-gate.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const port = Number(process.env.PORT ?? 4173);
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.mp4': 'video/mp4' };
+const demoGate = process.env.DEMO_PASSWORD ? JSON.stringify(createDemoGate(process.env.DEMO_PASSWORD)) : null;
 
 const server = createServer(async (request, response) => {
   let pathname;
@@ -13,6 +15,11 @@ const server = createServer(async (request, response) => {
     pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
   } catch {
     response.writeHead(400).end('Bad request');
+    return;
+  }
+  if (pathname === '/demo-gate.json') {
+    response.writeHead(demoGate ? 200 : 503, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    response.end(demoGate ?? JSON.stringify({ error: 'Demo password is not configured.' }));
     return;
   }
   const file = resolve(root, `.${pathname === '/' ? '/index.html' : pathname}`);

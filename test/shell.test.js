@@ -7,9 +7,10 @@ import AxeBuilder from '@axe-core/playwright';
 let server;
 let browser;
 let url;
+const demoPassword = 'test-fixture-passphrase';
 
 before(async () => {
-  server = spawn(process.execPath, ['scripts/serve.mjs'], { env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  server = spawn(process.execPath, ['scripts/serve.mjs'], { env: { ...process.env, PORT: '0', DEMO_PASSWORD: demoPassword }, stdio: ['ignore', 'pipe', 'inherit'] });
   url = await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.once('exit', code => reject(new Error(`Server exited before starting: ${code}`)));
@@ -27,8 +28,15 @@ after(async () => {
   server?.kill();
 });
 
-async function openShell(page) {
+async function signIn(page) {
   await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByLabel('Password', { exact: true }).fill(demoPassword);
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.locator('#shell').waitFor({ state: 'visible' });
+}
+
+async function openShell(page) {
+  await signIn(page);
   assert.equal(await page.locator('#shell').isVisible(), true);
   assert.equal(await page.locator('#main-heading').isVisible(), true);
   await page.locator('#shell').evaluate(async shell => {
@@ -36,6 +44,42 @@ async function openShell(page) {
   });
   assert.ok(await page.locator('.app-frame').evaluate(frame => frame.getBoundingClientRect().width > 0));
 }
+
+test('demo password gate handles invalid input, cancellation and unavailable configuration', async () => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 600 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(url);
+  const trigger = page.getByRole('button', { name: 'Sign in', exact: true });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Sign in to the demo' });
+  const input = dialog.getByLabel('Password', { exact: true });
+  assert.equal(await input.evaluate(element => element === document.activeElement), true);
+  assert.doesNotMatch(await dialog.textContent(), /does not protect the public site/);
+  assert.deepEqual((await new AxeBuilder({ page }).include('#demo-gate').analyze()).violations, []);
+  await input.fill('wrong-fixture');
+  await dialog.getByRole('button', { name: 'Continue' }).click();
+  await page.getByText('Incorrect password. Try again.').waitFor();
+  assert.equal(await input.inputValue(), 'wrong-fixture');
+  assert.equal(await input.getAttribute('aria-invalid'), 'true');
+  assert.equal(await page.locator('#shell').isHidden(), true);
+  await page.keyboard.press('Escape');
+  assert.equal(await dialog.isHidden(), true);
+  assert.equal(await trigger.evaluate(element => element === document.activeElement), true);
+  await trigger.click();
+  assert.equal(await input.inputValue(), '');
+  await page.route('**/demo-gate.json', route => route.fulfill({ status: 503, body: 'Unavailable' }));
+  await input.fill(demoPassword);
+  await dialog.getByRole('button', { name: 'Continue' }).click();
+  await page.getByText('The demo password check is unavailable. Contact the prototype owner.').waitFor();
+  assert.equal(await input.inputValue(), demoPassword);
+  assert.equal(await page.locator('#shell').isHidden(), true);
+  await page.unroute('**/demo-gate.json');
+  await dialog.getByRole('button', { name: 'Continue' }).click();
+  await page.locator('#shell').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#main-heading').evaluate(element => element === document.activeElement), true);
+  assert.equal(await page.locator('#demo-password').inputValue(), '');
+  await context.close();
+});
 
 test('avatar User menu supports keyboard navigation, placeholders and light dismissal', async () => {
   const page = await browser.newPage({ reducedMotion: 'reduce' });
@@ -677,13 +721,13 @@ test('login keeps its media proportions and all copy visible in short viewports'
   await page.close();
 });
 
-test('sign-in is a static transition and the active rail badge is gray and accessible', async () => {
+test('demo sign-in opens the workspace and the active rail badge is gray and accessible', async () => {
   const page = await browser.newPage({ reducedMotion: 'no-preference' });
   await page.goto(url);
   await page.waitForFunction(() => !document.querySelector('#login-video').paused, null, { timeout: 10000 });
   await page.getByRole('button', { name: 'Register' }).click();
   assert.equal(await page.locator('#login-notice').textContent(), 'Registration is not available in this static prototype.');
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await signIn(page);
   assert.equal(await page.locator('#login-view').isHidden(), true);
   assert.equal(await page.locator('#shell').isVisible(), true);
   assert.equal(await page.locator('#login-video').evaluate(video => video.paused), true);
@@ -1187,7 +1231,7 @@ test('sign-in fades in the dashboard unless reduced motion is requested', async 
   for (const reducedMotion of ['no-preference', 'reduce']) {
     const page = await browser.newPage({ reducedMotion });
     await page.goto(url);
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await signIn(page);
     assert.equal(
       await page.locator('#shell').evaluate(shell => getComputedStyle(shell).animationName),
       reducedMotion === 'reduce' ? 'none' : 'shell-fade-in',
@@ -1613,7 +1657,7 @@ test('skip link and panel controls work from the keyboard', async () => {
   assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Skip to main content');
   await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'login-main');
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await signIn(page);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'main-heading');
   await page.locator('#panel-open').click();
   await page.locator('#panel-close').focus();
@@ -1993,6 +2037,44 @@ test('manage widgets reflects keyboard and drag ordering immediately', async () 
   assert.deepEqual(dashboardOrder, order);
   await page.locator('#manage-widgets-save').click();
   await page.close();
+});
+
+test('contract document actions fit desktop and remain reachable in narrow scroll regions', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(url);
+  await openShell(page);
+  const scroller = page.getByRole('region', { name: 'Contracts and documents table' });
+  for (const width of [1920, 1440, 1280, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const dimensions = await scroller.evaluate(element => ({
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+      buttonsVisible: [...element.querySelectorAll('.documents-button')].every(button => {
+        const bounds = button.getBoundingClientRect();
+        const scrollBounds = element.getBoundingClientRect();
+        return bounds.left >= scrollBounds.left && bounds.right <= scrollBounds.right;
+      }),
+    }));
+    assert.ok(dimensions.scrollWidth <= dimensions.clientWidth, `${width}px`);
+    assert.equal(dimensions.buttonsVisible, true, `${width}px`);
+  }
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.equal(await page.locator('#contracts-scroll-hint').isVisible(), true);
+  assert.ok(await scroller.evaluate(element => element.scrollWidth > element.clientWidth));
+  await scroller.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.querySelector('#widget-contracts [role="region"]').scrollLeft > 0);
+  assert.deepEqual((await new AxeBuilder({ page }).include('#widget-contracts').analyze()).violations, []);
+  const button = page.locator('#widget-contracts .documents-button').first();
+  await button.click();
+  await page.locator('#legacy-screen-image').evaluate(image => image.decode());
+  assert.ok(decodeURI(await page.locator('#legacy-screen-image').getAttribute('src')).endsWith('/Widget Contract and Documents - view document.png'));
+  await page.keyboard.press('Escape');
+  assert.equal(await button.evaluate(element => element === document.activeElement), true);
+  await context.close();
 });
 
 test('Recent Support Cases follows the grid and sizes its table to the available width', async () => {
