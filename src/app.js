@@ -239,7 +239,7 @@ const legacyScreens = {
     description: 'Legacy Requests page with the Purchase tab selected and two submitted purchase requests.',
   },
   'purchase-details': {
-    file: 'B- Purchase lease request.png',
+    file: 'UEOL-request.png',
     title: 'Purchase request details',
     description: 'Legacy Asset Request Details showing a submitted purchase, its status timeline, asset details and PO number requirements.',
   },
@@ -248,10 +248,10 @@ const legacyScreens = {
     title: 'Contract documents',
     description: 'Legacy documents table filtered to one contract, showing its completed lease agreement and document status.',
   },
-  'purchase-assets': {
+  buyout: {
     file: 'Widget Upcoming end of lease purchase.png',
-    title: 'Purchase lease assets - Step 1 of 3',
-    description: 'Legacy purchase request Asset Selection step with existing data selected and a notebook asset available for purchase.',
+    title: 'Buyout',
+    description: 'Legacy Asset Selection screen, step 1 of 3, showing existing leased assets available for buyout.',
   },
 };
 const legacyScreenDialog = document.querySelector('#legacy-screen');

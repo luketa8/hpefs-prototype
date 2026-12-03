@@ -34,8 +34,8 @@ Editable image copies live in `assets/legacy/`. Replace them in place, keeping t
 | --- | --- |
 | Active contracts KPI | `active-contracts.jpg` |
 | Leasing Asset Requests → Purchase | `A- Clicks on Purchase - filter button.png` |
-| Leasing Asset Requests → Purchase for Germany | `B- Purchase lease request.png` |
+| Leasing Asset Requests → Purchase for Germany | `UEOL-request.png` |
 | Contracts and Documents → View documents | `Widget Contract and Documents - view document.png` |
-| Upcoming End of Lease → agreement ellipsis → Purchase | `Widget Upcoming end of lease purchase.png` |
+| Upcoming End of Lease → agreement ellipsis → Buyout | `Widget Upcoming end of lease purchase.png` |
 
-`Widget Contract and Documents - view document part 1.png` is retained as a supplied reference but is not wired: it shows a filtered contract modal, not the Active Contracts landing table. All five planned legacy screenshot destinations are now connected.
+`Widget Contract and Documents - view document part 1.png` is retained as a supplied reference but is not wired: it shows a filtered contract modal, not the Active Contracts landing table. All five screenshot destinations are connected. `UEOL-request.png` replaces the renamed `B- Purchase lease request.png` for purchase-request details. Buyout uses the supplied asset-selection screenshot, `Widget Upcoming end of lease purchase.png`. Purchase remains the Leasing Asset Requests category, linking to the Purchase tab and individual purchase-request details as separate destinations.

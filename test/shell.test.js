@@ -190,7 +190,7 @@ test('legacy screenshot destinations fill the viewport and return keyboard focus
   const destinations = [
     ['[data-legacy-screen="active-contracts"]', 'active-contracts.jpg'],
     ['#widget-leasing [data-legacy-screen="purchase-requests"]', 'A- Clicks on Purchase - filter button.png'],
-    ['#widget-leasing [data-legacy-screen="purchase-details"]', 'B- Purchase lease request.png'],
+    ['#widget-leasing [data-legacy-screen="purchase-details"]', 'UEOL-request.png'],
     ['#widget-contracts .documents-button', 'Widget Contract and Documents - view document.png'],
   ];
   for (const [selector, filename] of destinations) {
@@ -469,26 +469,38 @@ test('My Cases is accessible in both themes and scrolls only its table at narrow
   await context.close();
 });
 
-test('end-of-lease Purchase opens asset selection and restores the agreement action trigger', async () => {
+test('end-of-lease Buyout opens its screenshot and restores the agreement action trigger', async () => {
   const page = await browser.newPage({ reducedMotion: 'reduce' });
   await page.goto(url);
   await openShell(page);
+  await page.locator('#widget-leasing [data-legacy-screen="purchase-requests"]').click();
+  await page.locator('#legacy-screen-image').evaluate(image => image.decode());
+  await page.locator('#legacy-screen-close').click();
   const trigger = page.locator('#lease-rows .row-action').first();
   await trigger.click();
   await page.keyboard.press('Tab');
-  assert.equal(await page.getByRole('button', { name: 'Purchase', exact: true }).evaluate(button => button === document.activeElement), true);
+  assert.equal(await page.getByRole('button', { name: 'Buyout', exact: true }).evaluate(button => button === document.activeElement), true);
+  assert.equal(await page.locator('#lease-actions-popover').getByRole('button', { name: 'Purchase', exact: true }).count(), 0);
   await page.keyboard.press('Enter');
   await page.locator('#legacy-screen-image').evaluate(image => image.decode());
-  assert.ok(decodeURI(await page.locator('#legacy-screen-image').getAttribute('src')).endsWith('Widget Upcoming end of lease purchase.png'));
+  assert.equal(await page.locator('#legacy-screen-title').textContent(), 'Buyout');
+  assert.ok(decodeURI(await page.locator('#legacy-screen-image').getAttribute('src')).endsWith('/Widget Upcoming end of lease purchase.png'));
+  assert.equal(await page.locator('#legacy-screen-image').isVisible(), true);
+  assert.equal(await page.locator('#legacy-screen-error').isHidden(), true);
+  assert.equal(await page.locator('#legacy-screen-close').evaluate(button => button === document.activeElement), true);
   await page.keyboard.press('Escape');
   assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
   assert.equal(await page.locator('#lease-actions-popover').evaluate(popover => popover.matches(':popover-open')), false);
   await trigger.click();
   await page.keyboard.press('Tab');
-  assert.equal(await page.getByRole('button', { name: 'Purchase', exact: true }).evaluate(button => button === document.activeElement), true);
+  assert.equal(await page.getByRole('button', { name: 'Buyout', exact: true }).evaluate(button => button === document.activeElement), true);
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#lease-actions-popover').evaluate(popover => popover.matches(':popover-open')), false);
   assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
+  await page.locator('#widget-leasing [data-legacy-screen="purchase-details"]').click();
+  await page.locator('#legacy-screen-image').evaluate(image => image.decode());
+  assert.equal(await page.locator('#legacy-screen-image').isVisible(), true);
+  assert.equal(await page.locator('#legacy-screen-error').isHidden(), true);
   await page.close();
 });
 
