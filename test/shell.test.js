@@ -37,6 +37,150 @@ async function openShell(page) {
   assert.ok(await page.locator('.app-frame').evaluate(frame => frame.getBoundingClientRect().width > 0));
 }
 
+test('avatar User menu supports keyboard navigation, placeholders and light dismissal', async () => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  await page.goto(url);
+  await openShell(page);
+  const trigger = page.getByRole('button', { name: 'User menu', exact: true });
+  const menu = page.getByRole('menu', { name: 'User menu' });
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('#user-menu').getAttribute('aria-expanded') === 'true');
+  assert.deepEqual(await menu.getByRole('menuitem').allTextContents(), ['View profile', 'Switch user', 'Sign out']);
+  const focused = () => page.evaluate(() => document.activeElement.textContent.trim());
+  assert.equal(await focused(), 'View profile');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await focused(), 'Switch user');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await focused(), 'Sign out');
+  await page.keyboard.press('Home');
+  assert.equal(await focused(), 'View profile');
+  await page.keyboard.press('End');
+  assert.equal(await focused(), 'Sign out');
+  await page.keyboard.press('Escape');
+  assert.equal(await menu.isVisible(), false);
+  assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
+
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await focused(), 'Sign out');
+  await page.keyboard.press('Tab');
+  assert.equal(await menu.isVisible(), false);
+  assert.equal(await page.locator('#user-menu-popover').evaluate(element => element.contains(document.activeElement)), false);
+  await trigger.focus();
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await focused(), 'View profile');
+  await page.keyboard.press('Enter');
+  assert.equal(await menu.isVisible(), false);
+  assert.match(await page.locator('#dashboard-status').textContent(), /Profile viewing is not available/);
+  assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
+  await trigger.click();
+  await page.getByRole('menuitem', { name: 'Switch user' }).click();
+  assert.match(await page.locator('#dashboard-status').textContent(), /Switching users is not available/);
+  assert.equal(await page.locator('#shell').isVisible(), true);
+  await trigger.click();
+  await page.locator('#main-heading').click();
+  assert.equal(await menu.isVisible(), false);
+  assert.equal(await page.locator('#main-heading').evaluate(heading => heading === document.activeElement), true);
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.locator('.dashboard-rail [data-section="invoices"]').click();
+  assert.equal(await page.locator('.app-frame').evaluate(frame => frame.inert), true);
+  await trigger.focus();
+  await page.keyboard.press('ArrowDown');
+  await page.waitForFunction(() => document.querySelector('#local-nav').hidden);
+  assert.equal(await page.locator('.app-frame').evaluate(frame => frame.inert), false);
+  assert.equal(await focused(), 'View profile');
+  await page.keyboard.press('Escape');
+  await page.close();
+});
+
+test('User menu sign out returns from My Cases to login and protects unsaved widget edits', async () => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  await page.goto(url);
+  await openShell(page);
+  await page.getByRole('link', { name: 'View all support cases' }).click();
+  await page.locator('#user-menu').click();
+  await page.getByRole('menuitem', { name: 'Sign out', exact: true }).click();
+  assert.equal(await page.locator('#shell').isHidden(), true);
+  assert.equal(await page.locator('#login-view').isVisible(), true);
+  assert.equal(await page.title(), 'HPE Financial Services Portal');
+  assert.equal(await page.locator('.skip-link').getAttribute('href'), '#login-main');
+  assert.equal(await page.locator('#login-notice').textContent(), 'You have signed out.');
+  assert.equal(await page.locator('#login-heading').evaluate(heading => heading === document.activeElement), true);
+  assert.equal(await page.evaluate(() => location.hash), '');
+  await page.goBack();
+  assert.equal(await page.locator('#login-view').isVisible(), true);
+  await openShell(page);
+  assert.equal(await page.locator('#cases-content').isHidden(), true);
+  assert.equal(await page.locator('#login-notice').textContent(), '');
+  assert.equal(await page.locator('.dashboard-rail [data-page="home"]').getAttribute('aria-current'), 'page');
+
+  await page.locator('#manage-widgets-trigger').click();
+  await page.locator('#widget-toggle-invoicing').uncheck();
+  for (const dismiss of ['keep', 'escape']) {
+    await page.locator('#user-menu').click();
+    await page.getByRole('menuitem', { name: 'Sign out', exact: true }).click();
+    assert.equal(await page.locator('#widget-discard-dialog').isVisible(), true);
+    assert.equal(await page.locator('#login-view').isHidden(), true);
+    if (dismiss === 'keep') await page.locator('#widget-discard-keep').click();
+    else await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#widget-toggle-invoicing').isChecked(), false);
+    assert.equal(await page.locator('#shell').isVisible(), true);
+  }
+  await page.locator('#user-menu').click();
+  await page.getByRole('menuitem', { name: 'Sign out', exact: true }).click();
+  await page.locator('#widget-discard-confirm').click();
+  assert.equal(await page.locator('#login-view').isVisible(), true);
+  assert.equal(await page.locator('#widget-discard-dialog').isVisible(), false);
+  await openShell(page);
+  assert.equal(await page.locator('#widget-invoicing').isVisible(), true);
+  assert.equal(await page.locator('#manage-widgets-panel').isVisible(), false);
+  await page.close();
+});
+
+test('User menu stays on screen and uses exact 24px HPE SVGs in both themes and on mobile', async () => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(url);
+  await openShell(page);
+  assert.deepEqual(await page.evaluate(async () => Promise.all(['profile', 'switch-user', 'sign-out'].map(async name => {
+    const image = new Image();
+    image.src = `./assets/dashboard/user-menu/${name}.svg`;
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  }))), [[24, 24], [24, 24], [24, 24]]);
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') {
+      await page.locator('#theme-toggle').click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+    }
+    for (const width of [1440, 320]) {
+      await page.setViewportSize({ width, height: 600 });
+      await page.locator('#user-menu').click();
+      await page.waitForFunction(() => document.querySelector('#user-menu').getAttribute('aria-expanded') === 'true');
+      const geometry = await page.locator('#user-menu-popover').evaluate(menu => {
+        const rect = menu.getBoundingClientRect();
+        return {
+          left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom,
+          icons: [...menu.querySelectorAll('.user-menu-icon')].map(icon => {
+            const box = icon.getBoundingClientRect();
+            return { width: box.width, height: box.height, asset: getComputedStyle(icon).maskImage };
+          }),
+        };
+      });
+      assert.ok(geometry.left >= 8 && geometry.top >= 8 && geometry.right <= width - 8 && geometry.bottom <= 592, `${theme}, ${width}px`);
+      assert.equal(geometry.icons.length, 3);
+      for (const [index, icon] of geometry.icons.entries()) {
+        assert.deepEqual([icon.width, icon.height], [24, 24]);
+        assert.ok(icon.asset.endsWith(`/assets/dashboard/user-menu/${['profile', 'switch-user', 'sign-out'][index]}.svg")`));
+      }
+      assert.deepEqual((await new AxeBuilder({ page }).include('#user-menu-popover').analyze()).violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), [], `${theme}, ${width}px`);
+      await page.keyboard.press('Escape');
+    }
+  }
+  await context.close();
+});
+
 test('legacy screenshot destinations fill the viewport and return keyboard focus', async () => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
@@ -136,6 +280,77 @@ test('My Cases opens from Support, filters sample cases and paginates without en
   assert.equal(await page.locator('#cases-summary').textContent(), 'Showing 1-2 of 2 items');
   await page.getByRole('button', { name: 'Start a new case' }).click();
   assert.match(await page.locator('#dashboard-status').textContent(), /Starting a new case is not available/);
+  await page.close();
+});
+
+test('My Cases fits results without forcing page scrolling', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 800 }, reducedMotion: 'reduce' });
+  await page.goto(url);
+  await openShell(page);
+  assert.ok(await page.locator('#shell').evaluate(shell => shell.getBoundingClientRect().height >= 1108));
+  await page.locator('.dashboard-rail [data-page="support"]').click();
+  const layout = await page.evaluate(() => ({
+    pageHeight: document.documentElement.scrollHeight,
+    viewportHeight: innerHeight,
+    rowHeight: document.querySelector('#cases-rows tr').getBoundingClientRect().height,
+    footerBottom: document.querySelector('.cases-footer').getBoundingClientRect().bottom,
+  }));
+  assert.equal(layout.pageHeight, layout.viewportHeight);
+  assert.equal(layout.rowHeight, 42);
+  assert.ok(layout.footerBottom <= layout.viewportHeight);
+
+  await page.setViewportSize({ width: 1440, height: 600 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight));
+  await page.getByRole('button', { name: 'Closed', exact: true }).click();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 600);
+  await page.locator('.dashboard-rail [data-page="home"]').click();
+  assert.ok(await page.locator('#shell').evaluate(shell => shell.getBoundingClientRect().height >= 1108));
+  await page.close();
+});
+
+test('My Cases sorts filtered data before pagination and keeps sort focus', async () => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  await page.goto(url);
+  await openShell(page);
+  await page.locator('.dashboard-rail [data-page="support"]').click();
+
+  const sortedHeader = () => page.locator('.cases-table thead th[aria-sort]');
+  const rowNumbers = () => page.locator('#cases-rows th').allTextContents();
+  assert.equal(await sortedHeader().textContent(), 'Last updated');
+  assert.equal(await sortedHeader().getAttribute('aria-sort'), 'descending');
+  await page.getByLabel('Items per page').selectOption('5');
+  await page.getByRole('button', { name: 'Next cases page' }).click();
+  const created = page.getByRole('button', { name: 'Created on', exact: true });
+  await created.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await created.evaluate(button => button === document.activeElement), true);
+  assert.equal(await sortedHeader().getAttribute('aria-sort'), 'ascending');
+  assert.equal(await page.locator('.cases-table th[aria-sort]').count(), 1);
+  assert.equal((await rowNumbers())[0], 'CS-104325');
+  assert.equal(await page.locator('#cases-summary').textContent(), 'Showing 1-5 of 10 items');
+  assert.match(await page.locator('#cases-status').textContent(), /Sorted by Created on, ascending/);
+  await page.keyboard.press('Space');
+  assert.equal(await sortedHeader().getAttribute('aria-sort'), 'descending');
+  assert.equal((await rowNumbers())[0], 'CS-104298');
+
+  await page.getByRole('button', { name: 'Case number', exact: true }).click();
+  assert.deepEqual(await rowNumbers(), ['CS-104298', 'CS-104301', 'CS-104303', 'CS-104305', 'CS-104309']);
+  await page.getByRole('button', { name: 'Closed', exact: true }).click();
+  assert.deepEqual(await rowNumbers(), ['CS-104322', 'CS-104325']);
+  await page.getByRole('button', { name: 'Rate', exact: true }).click();
+  assert.deepEqual(await rowNumbers(), ['CS-104322', 'CS-104325']);
+  await page.getByRole('button', { name: 'Rate', exact: true }).click();
+  assert.deepEqual(await rowNumbers(), ['CS-104322', 'CS-104325']);
+  await page.getByRole('searchbox', { name: 'Search cases' }).fill('export');
+  assert.deepEqual(await rowNumbers(), ['CS-104325']);
+  assert.equal(await sortedHeader().textContent(), 'Rate');
+  await page.getByRole('searchbox', { name: 'Search cases' }).fill('');
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await page.getByLabel('Items per page').selectOption('20');
+  for (const [heading, first] of [['Case title', 'CS-104325'], ['Account', 'CS-104298'], ['Status', 'CS-104325']]) {
+    await page.getByRole('button', { name: heading, exact: true }).click();
+    assert.equal((await rowNumbers())[0], first, heading);
+  }
   await page.close();
 });
 
@@ -508,6 +723,43 @@ test('sign-in is a static transition and the active rail badge is gray and acces
   assert.match(await page.locator('[data-theme-asset="logo"]').getAttribute('src'), /assets\/dashboard\/dark\/hpe-logo\.svg$/);
   assert.match(await page.locator('#lease-rows .row-action img').first().getAttribute('src'), /assets\/dashboard\/widgets\/more-vertical\.svg$/);
   assert.match(await page.locator('#invoice-rows [data-theme-asset="download"]').first().getAttribute('src'), /assets\/dashboard\/dark\/kpi-icon-secondary\.svg$/);
+  await page.close();
+});
+
+test('Figma surface colors distinguish the dark flyout from page content without changing light mode', async () => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  await page.goto(url);
+  await openShell(page);
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') {
+      await page.locator('#theme-toggle').click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+    }
+    const expected = theme === 'dark'
+      ? { rail: 'rgb(54, 58, 70)', flyout: 'rgb(41, 45, 58)', main: 'rgb(29, 31, 39)', card: 'rgb(41, 45, 58)' }
+      : { rail: 'rgb(237, 237, 237)', flyout: 'rgb(247, 247, 247)', main: 'rgb(255, 255, 255)', card: 'rgb(247, 247, 247)' };
+    for (const width of [1920, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.locator('.dashboard-rail [data-section="invoices"]').click();
+      const surfaces = await page.evaluate(() => {
+        const color = selector => getComputedStyle(document.querySelector(selector)).backgroundColor;
+        return {
+          rail: color('.dashboard-rail'), flyout: color('#local-nav'),
+          main: color('.app-frame'), header: color('.dashboard-header'),
+          cards: [...document.querySelectorAll('.kpi-card, .workspace-card')].map(card => getComputedStyle(card).backgroundColor),
+        };
+      });
+      assert.deepEqual(surfaces, {
+        rail: expected.rail, flyout: expected.flyout, main: expected.main,
+        header: expected.main, cards: Array(9).fill(expected.card),
+      }, `${theme}, ${width}px dashboard`);
+      await page.locator('.dashboard-rail [data-page="support"]').click();
+      await page.locator('.dashboard-rail [data-section="invoices"]').click();
+      assert.equal(await page.locator('#cases-content').evaluate(main => getComputedStyle(main).backgroundColor), expected.main);
+      assert.equal(await page.locator('#local-nav').evaluate(nav => getComputedStyle(nav).backgroundColor), expected.flyout);
+      await page.locator('.dashboard-rail [data-page="home"]').click();
+    }
+  }
   await page.close();
 });
 
@@ -1024,6 +1276,49 @@ test('account selection updates metrics and composes with searches', async () =>
   await page.close();
 });
 
+test('all KPI and widget arrows use the shared 24px Figma SVG across themes and viewports', async () => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  const arrowResponse = page.waitForResponse(response => response.url().endsWith('/assets/dashboard/widget-arrow.svg'));
+  await page.goto(url);
+  await openShell(page);
+  const response = await arrowResponse;
+  assert.equal(response.status(), 200);
+  assert.ok((await response.body()).length > 0);
+  assert.deepEqual(await page.evaluate(async () => {
+    const image = new Image();
+    image.src = './assets/dashboard/widget-arrow.svg';
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  }), [24, 24]);
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') {
+      await page.locator('#theme-toggle').click();
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('.widget-arrow')).backgroundColor === 'rgb(5, 204, 147)');
+    }
+    for (const width of [1440, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      const arrows = await page.locator('.widget-arrow').evaluateAll(elements => elements.map(element => {
+        const style = getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        return { width: rect.width, height: rect.height, asset: style.maskImage, color: style.backgroundColor, hidden: element.getAttribute('aria-hidden') };
+      }));
+      assert.equal(arrows.length, 9);
+      for (const arrow of arrows) {
+        assert.deepEqual([arrow.width, arrow.height], [24, 24], `${theme}, ${width}px`);
+        assert.ok(arrow.asset.endsWith('/assets/dashboard/widget-arrow.svg")'));
+        assert.equal(arrow.color, theme === 'light' ? 'rgb(0, 103, 80)' : 'rgb(5, 204, 147)');
+        assert.equal(arrow.hidden, 'true');
+      }
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
+  await page.emulateMedia({ forcedColors: 'active' });
+  assert.equal(await page.locator('.widget-arrow').first().evaluate(element => getComputedStyle(element).forcedColorAdjust), 'none');
+  assert.notEqual(await page.locator('.widget-arrow').first().evaluate(element => getComputedStyle(element).backgroundColor), 'rgba(0, 0, 0, 0)');
+  await page.close();
+});
+
 test('working journey cues appear only on hover while placeholders stay neutral and keyboard focus stays visible', async () => {
   const page = await browser.newPage();
   await page.goto(url);
@@ -1031,6 +1326,7 @@ test('working journey cues appear only on hover while placeholders stay neutral 
   const working = page.locator('#widget-leasing [data-legacy-screen]').first();
   const placeholder = page.locator('#widget-contracts .table-link').first();
   const arrow = page.locator('#widget-contracts .kpi-link-icon');
+  const supportLink = page.getByRole('link', { name: 'View all support cases' });
   const styles = locator => locator.evaluate(element => {
     const style = getComputedStyle(element);
     return { outline: style.outlineStyle, width: parseFloat(style.outlineWidth), decoration: style.textDecorationLine, cursor: style.cursor, opacity: style.opacity };
@@ -1044,12 +1340,15 @@ test('working journey cues appear only on hover while placeholders stay neutral 
     const hovered = await styles(working);
     assert.equal(hovered.outline, 'solid');
     assert.equal(hovered.width, 1);
-    assert.equal(hovered.decoration, 'underline');
+    assert.equal(hovered.decoration, 'none');
     await placeholder.hover();
     assert.equal((await styles(placeholder)).cursor, 'not-allowed');
     assert.equal((await styles(placeholder)).decoration, 'none');
     await arrow.hover();
     assert.equal((await styles(arrow)).opacity, '0.45');
+    await supportLink.hover();
+    assert.equal((await styles(supportLink)).outline, 'solid');
+    assert.equal((await styles(supportLink.locator('.widget-arrow'))).opacity, '1');
     await page.mouse.move(0, 0);
     assert.deepEqual(await styles(working), resting);
     await page.keyboard.press('Tab');
@@ -1075,7 +1374,7 @@ test('account selector filters drafts and shows an in-flow full-width notificati
   const trigger = page.locator('#account-selector-trigger');
   const dialog = page.locator('#account-selector-dialog');
   await trigger.hover();
-  assert.equal(await page.locator('#account-selector-label').evaluate(label => getComputedStyle(label).textDecorationLine), 'underline');
+  assert.equal(await page.locator('#account-selector-label').evaluate(label => getComputedStyle(label).textDecorationLine), 'none');
   await trigger.click();
   assert.equal(await dialog.isVisible(), true);
   assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
@@ -1495,6 +1794,28 @@ test('contract status displays its icon before its text', async () => {
   await page.close();
 });
 
+test('My Cases uses 42px rows and contract status typography', async () => {
+  const page = await browser.newPage({ viewport: { width: 3200, height: 960 }, reducedMotion: 'reduce' });
+  await page.goto(url);
+  await openShell(page);
+  const contractTypography = await page.locator('.contract-status').first().evaluate(element => {
+    const style = getComputedStyle(element);
+    return [style.fontSize, style.lineHeight, style.fontWeight];
+  });
+  await page.locator('.dashboard-rail [data-page="support"]').click();
+  assert.deepEqual(await page.locator('#cases-rows tr').evaluateAll(rows => rows.map(row => row.getBoundingClientRect().height)), Array(10).fill(42));
+  assert.equal(await page.locator('.cases-table thead tr').evaluate(row => row.getBoundingClientRect().height), 42);
+  assert.deepEqual(await page.locator('#cases-rows td:nth-child(4)').first().evaluate(element => {
+    const style = getComputedStyle(element);
+    return [style.fontSize, style.lineHeight, style.fontWeight];
+  }), contractTypography);
+  await page.locator('#cases-rows tr').first().locator('td:nth-child(2)').evaluate(element => {
+    element.textContent = 'A long support case title '.repeat(30);
+  });
+  assert.ok(await page.locator('#cases-rows tr').first().evaluate(row => row.getBoundingClientRect().height > 42));
+  await page.close();
+});
+
 test('Upcoming End of Lease spacing follows the Figma card rhythm', async () => {
   const page = await browser.newPage({ viewport: { width: 3200, height: 960 } });
   await page.goto(url);
@@ -1705,6 +2026,93 @@ test('Recent Support Cases follows the grid and sizes its table to the available
   assert.equal(mobile.columns, 1);
   assert.ok(mobile.tableWidth <= mobile.scrollerWidth);
   assert.ok(mobile.scrollWidth <= mobile.clientWidth);
+  await page.close();
+});
+
+test('rounded frame corners blend into the adjacent rail or flyout in both themes', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  await page.goto(url);
+  await openShell(page);
+  const sampleCorner = async () => {
+    const screenshot = await page.screenshot({ animations: 'disabled' });
+    return page.evaluate(async data => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0);
+      const x = Math.round(document.querySelector('.app-frame').getBoundingClientRect().left);
+      const pixel = x => [...context.getImageData(x, 1, 1, 1).data].slice(0, 3);
+      return { corner: pixel(x + 1), adjacent: pixel(x - 1) };
+    }, screenshot.toString('base64'));
+  };
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') {
+      await page.locator('#theme-toggle').click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+    }
+    for (const width of [1440, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      const expected = theme === 'dark' ? [54, 58, 70] : [237, 237, 237];
+      assert.deepEqual(await sampleCorner(), { corner: expected, adjacent: expected }, `${theme}, ${width}px rail corner`);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.locator('#nav-toggle').click();
+    const expected = theme === 'dark' ? [41, 45, 58] : [247, 247, 247];
+    assert.deepEqual(await sampleCorner(), { corner: expected, adjacent: expected }, `${theme} flyout corner`);
+    await page.locator('#nav-toggle').click();
+    await page.locator('#local-nav').waitFor({ state: 'hidden' });
+  }
+  await page.close();
+});
+
+test('right panel has a contrasting gutter and rounded edges in both themes and short windows', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  await page.goto(url);
+  await openShell(page);
+  await page.locator('#manage-widgets-trigger').click();
+  await page.waitForFunction(() => !document.querySelector('#manage-widgets-panel').inert);
+  await page.locator('#shell').evaluate(async shell => {
+    await Promise.all(shell.getAnimations().map(animation => animation.finished));
+  });
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') {
+      await page.locator('#theme-toggle').click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+    }
+    for (const height of [900, 600]) {
+      await page.setViewportSize({ width: 1440, height });
+      await page.waitForFunction(() =>
+        document.querySelector('.widget-manager__panel').getBoundingClientRect().height === window.innerHeight - 24);
+      const actual = await page.evaluate(() => {
+        const shell = document.querySelector('#shell');
+        const frame = document.querySelector('.app-frame').getBoundingClientRect();
+        const panel = document.querySelector('#manage-widgets-panel');
+        const bounds = panel.getBoundingClientRect();
+        const footer = document.querySelector('.widget-manager__footer').getBoundingClientRect();
+        return {
+          backdrop: getComputedStyle(shell).backgroundColor,
+          panel: getComputedStyle(panel).backgroundColor,
+          content: getComputedStyle(document.querySelector('.widget-manager__panel')).backgroundColor,
+          radius: getComputedStyle(panel).borderTopLeftRadius,
+          gap: bounds.left - frame.right,
+          gutterOwner: document.elementFromPoint(frame.right + 6, 100).id,
+          cornerOwner: document.elementFromPoint(bounds.left + 1, 1).id,
+          footerVisible: footer.top >= 0 && footer.bottom <= window.innerHeight,
+          rightEdge: bounds.right,
+        };
+      });
+      const surface = theme === 'dark' ? 'rgb(29, 31, 39)' : 'rgb(255, 255, 255)';
+      assert.deepEqual(actual, {
+        backdrop: theme === 'dark' ? 'rgb(41, 45, 58)' : 'rgb(247, 247, 247)',
+        panel: surface, content: surface, radius: '24px', gap: 12,
+        gutterOwner: 'shell', cornerOwner: 'shell', footerVisible: true, rightEdge: 1440,
+      }, `${theme}, ${height}px tall`);
+    }
+  }
   await page.close();
 });
 

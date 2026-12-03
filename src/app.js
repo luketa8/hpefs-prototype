@@ -23,6 +23,9 @@ const casesContent = document.querySelector('#cases-content');
 const dashboardSearch = document.querySelector('#dashboard-search-input');
 const invoiceSearch = document.querySelector('#invoice-search');
 const themeToggle = document.querySelector('#theme-toggle');
+const userMenuTrigger = document.querySelector('#user-menu');
+const userMenuPopover = document.querySelector('#user-menu-popover');
+const userMenuItems = [...userMenuPopover.querySelectorAll('[role="menuitem"]')];
 const accountSelectorTrigger = document.querySelector('#account-selector-trigger');
 const accountSelectorDialog = document.querySelector('#account-selector-dialog');
 const accountSearch = document.querySelector('#account-search');
@@ -115,6 +118,7 @@ let draftWidgetOrder = [...appliedWidgetOrder];
 let draftWidgetVisibility = new Set(appliedWidgetVisibility);
 let discardReturnFocus = null;
 let openInboxAfterWidgetDiscard = false;
+let signOutAfterWidgetDiscard = false;
 let pendingPageNavigation = null;
 let pointerDrag = null;
 
@@ -137,7 +141,6 @@ const dashboardAssetFiles = {
   'invoice-search': 'search.svg',
   'account-chevron': 'account-chevron.svg',
   refresh: 'refresh.svg',
-  arrow: 'invoice-link.svg',
   'status-warning': 'status-warning.svg',
   'status-info': 'status-info.svg',
   'status-critical': 'status-critical.svg',
@@ -145,7 +148,6 @@ const dashboardAssetFiles = {
   download: 'download.svg',
 };
 const darkDashboardAssetFiles = {
-  arrow: 'kpi-icon.svg',
   'invoice-search': 'header-search.svg',
   more: 'download.svg',
   download: 'kpi-icon-secondary.svg',
@@ -207,6 +209,8 @@ playLoginVideo();
 
 document.querySelector('#sign-in').addEventListener('click', () => {
   stopLoginVideo();
+  loginNotice.textContent = '';
+  loginNotice.classList.add('sr-only');
   loginView.hidden = true;
   shell.hidden = false;
   shell.classList.add('dashboard-active');
@@ -315,6 +319,90 @@ for (const button of document.querySelectorAll('[data-prototype-message]')) {
     } else dashboardStatus.textContent = button.dataset.prototypeMessage;
   });
 }
+
+function positionUserMenu() {
+  if (!userMenuPopover.matches(':popover-open')) return;
+  const trigger = userMenuTrigger.getBoundingClientRect();
+  const popover = userMenuPopover.getBoundingClientRect();
+  userMenuPopover.style.left = `${Math.max(8, Math.min(trigger.right + 8, window.innerWidth - popover.width - 8))}px`;
+  userMenuPopover.style.top = `${Math.max(8, Math.min(trigger.bottom - popover.height, window.innerHeight - popover.height - 8))}px`;
+}
+
+function closeUserMenu(restoreFocus = true) {
+  if (!userMenuPopover.matches(':popover-open')) return;
+  userMenuPopover.hidePopover();
+  if (restoreFocus) userMenuTrigger.focus();
+}
+
+function completeSignOut() {
+  closeUserMenu(false);
+  closeWidgetManager(false);
+  setNavigation(false);
+  panelTransitions.get(manageWidgetsPanel)?.finish();
+  panelTransitions.get(nav)?.finish();
+  setPanel(false);
+  cancelPendingPageNavigation();
+  openInboxAfterWidgetDiscard = false;
+  signOutAfterWidgetDiscard = false;
+  dashboardContent.hidden = false;
+  casesContent.hidden = true;
+  shell.hidden = true;
+  shell.classList.remove('shell-enter');
+  loginView.hidden = false;
+  skipLink.href = '#login-main';
+  document.title = 'HPE Financial Services Portal';
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+  loginNotice.textContent = 'You have signed out.';
+  loginNotice.classList.remove('sr-only');
+  playLoginVideo();
+  document.querySelector('#login-heading').focus();
+}
+
+userMenuPopover.addEventListener('toggle', event => {
+  const open = event.newState === 'open';
+  userMenuTrigger.setAttribute('aria-expanded', String(open));
+  if (open) {
+    if (navOpen) setNavigation(false);
+    userMenuTrigger.dataset.tooltipDismissed = '';
+    positionUserMenu();
+  }
+});
+userMenuTrigger.addEventListener('keydown', event => {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  event.preventDefault();
+  userMenuPopover.showPopover();
+  (event.key === 'ArrowUp' ? userMenuItems.at(-1) : userMenuItems[0]).focus();
+});
+userMenuPopover.addEventListener('keydown', event => {
+  if (event.key === 'Escape' || event.key === 'Tab') {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    closeUserMenu();
+  } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+    event.preventDefault();
+    const current = userMenuItems.indexOf(document.activeElement);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? userMenuItems.length - 1
+      : (current + (event.key === 'ArrowDown' ? 1 : -1) + userMenuItems.length) % userMenuItems.length;
+    userMenuItems[next].focus();
+  }
+});
+document.addEventListener('focusin', event => {
+  if (event.target !== userMenuTrigger && !userMenuPopover.contains(event.target)) closeUserMenu(false);
+});
+for (const item of userMenuPopover.querySelectorAll('[data-prototype-message]')) {
+  item.addEventListener('click', () => closeUserMenu());
+}
+document.querySelector('#sign-out').addEventListener('click', () => {
+  closeUserMenu();
+  if (widgetManagerOpen && widgetConfigurationChanged()) {
+    signOutAfterWidgetDiscard = true;
+    requestCloseWidgetManager(userMenuTrigger);
+  } else completeSignOut();
+});
+window.addEventListener('resize', positionUserMenu);
+window.addEventListener('scroll', positionUserMenu, true);
 
 function renderNavigation() {
   const section = sections[menuSection];
@@ -934,6 +1022,8 @@ document.querySelector('#manage-widgets-save').addEventListener('click', () => {
 });
 document.querySelector('#widget-discard-confirm').addEventListener('click', () => {
   const shouldOpenInbox = openInboxAfterWidgetDiscard;
+  const shouldSignOut = signOutAfterWidgetDiscard;
+  signOutAfterWidgetDiscard = false;
   const navigation = pendingPageNavigation;
   pendingPageNavigation = null;
   openInboxAfterWidgetDiscard = false;
@@ -943,17 +1033,22 @@ document.querySelector('#widget-discard-confirm').addEventListener('click', () =
   updateWidgetManager();
   applyWidgetConfiguration(draftWidgetOrder, draftWidgetVisibility);
   dashboardStatus.textContent = 'Widget changes discarded.';
-  closeWidgetManager(!shouldOpenInbox && !navigation);
-  if (shouldOpenInbox) setPanel(true);
-  if (navigation) navigateToPage(navigation.pageId, navigation.pageLabel, navigation.sectionId, navigation.updateHistory);
+  closeWidgetManager(!shouldOpenInbox && !navigation && !shouldSignOut);
+  if (shouldSignOut) completeSignOut();
+  else {
+    if (shouldOpenInbox) setPanel(true);
+    if (navigation) navigateToPage(navigation.pageId, navigation.pageLabel, navigation.sectionId, navigation.updateHistory);
+  }
 });
 widgetDiscardKeep.addEventListener('click', () => {
+  signOutAfterWidgetDiscard = false;
   cancelPendingPageNavigation();
   openInboxAfterWidgetDiscard = false;
   closeWidgetDiscardDialog();
 });
 widgetDiscardDialog.addEventListener('cancel', event => {
   event.preventDefault();
+  signOutAfterWidgetDiscard = false;
   cancelPendingPageNavigation();
   openInboxAfterWidgetDiscard = false;
   closeWidgetDiscardDialog();

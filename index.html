@@ -117,9 +117,14 @@
         <button class="icon-button rail-item" id="theme-toggle" type="button" aria-label="Dark theme" data-tooltip="Switch to dark theme" aria-pressed="false">
           <img class="dashboard-icon" data-theme-asset="theme-toggle" src="./assets/dashboard/light/app-menu-b.svg" alt="">
         </button>
-        <button class="icon-button rail-item" id="user-menu" type="button" aria-label="User menu" data-tooltip="User menu" data-prototype-message="The user menu is not available in this static prototype.">
+        <button class="icon-button rail-item" id="user-menu" type="button" aria-label="User menu" data-tooltip="User menu" popovertarget="user-menu-popover" aria-haspopup="menu" aria-controls="user-menu-popover" aria-expanded="false">
           <img class="dashboard-avatar" data-theme-asset="avatar" src="./assets/dashboard/light/avatar.png" width="36" height="36" alt="">
         </button>
+      </div>
+      <div class="user-menu-popover" id="user-menu-popover" popover role="menu" aria-label="User menu">
+        <button type="button" role="menuitem" tabindex="-1" autofocus data-prototype-message="Profile viewing is not available in this static prototype."><span class="user-menu-icon user-menu-icon--profile" aria-hidden="true"></span>View profile</button>
+        <button type="button" role="menuitem" tabindex="-1" data-prototype-message="Switching users is not available in this static prototype."><span class="user-menu-icon user-menu-icon--switch" aria-hidden="true"></span>Switch user</button>
+        <button type="button" role="menuitem" tabindex="-1" id="sign-out"><span class="user-menu-icon user-menu-icon--sign-out" aria-hidden="true"></span>Sign out</button>
       </div>
     </nav>
 
@@ -174,19 +179,19 @@
           <div class="kpi-grid">
             <article class="kpi-card">
               <button class="kpi-card-link" type="button" data-legacy-screen="active-contracts" aria-label="View active contracts"></button>
-              <div class="kpi-card-heading"><div><h3>Active contracts</h3><p>All active agreements</p></div><img class="dashboard-icon kpi-link-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt=""></div>
+              <div class="kpi-card-heading"><div><h3>Active contracts</h3><p>All active agreements</p></div><span class="dashboard-icon kpi-link-icon widget-arrow" aria-hidden="true"></span></div>
               <p class="kpi-value" id="active-contracts-value">184</p>
             </article>
             <article class="kpi-card">
-              <div class="kpi-card-heading"><div><h3>Maturing contracts</h3><p>Meturing in the next 140 days</p></div><img class="dashboard-icon kpi-link-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt=""></div>
+              <div class="kpi-card-heading"><div><h3>Maturing contracts</h3><p>Meturing in the next 140 days</p></div><span class="dashboard-icon kpi-link-icon widget-arrow" aria-hidden="true"></span></div>
               <p class="kpi-value" id="maturing-contracts-value">16</p>
             </article>
             <article class="kpi-card">
-              <div class="kpi-card-heading"><div><h3>Expired contracts</h3><p>Past maturity with active assets</p></div><img class="dashboard-icon kpi-link-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt=""></div>
+              <div class="kpi-card-heading"><div><h3>Expired contracts</h3><p>Past maturity with active assets</p></div><span class="dashboard-icon kpi-link-icon widget-arrow" aria-hidden="true"></span></div>
               <p class="kpi-value" id="expired-contracts-value">7</p>
             </article>
             <article class="kpi-card">
-              <div class="kpi-card-heading"><div><h3>Past due</h3><p>Outstanding due invoices</p></div><img class="dashboard-icon kpi-link-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt=""></div>
+              <div class="kpi-card-heading"><div><h3>Past due</h3><p>Outstanding due invoices</p></div><span class="dashboard-icon kpi-link-icon widget-arrow" aria-hidden="true"></span></div>
               <p class="kpi-value kpi-currency" id="past-due-value">USD 42,680.00</p>
             </article>
           </div>
@@ -201,7 +206,7 @@
             <section class="workspace-card lease-card" id="widget-upcoming" data-widget-card data-widget-id="upcoming" aria-labelledby="lease-heading">
               <div class="widget-heading">
                 <h3 id="lease-heading">Upcoming End of Lease</h3>
-                <img class="dashboard-icon kpi-link-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt="">
+                <span class="dashboard-icon kpi-link-icon widget-arrow" aria-hidden="true"></span>
               </div>
               <p class="widget-summary" id="lease-summary">Ordered by most recent | Showing 5 of 184 agreements</p>
               <div class="table-scroll">
@@ -249,7 +254,7 @@
             <section class="workspace-card support-card" id="widget-support" data-widget-card data-widget-id="support" aria-labelledby="support-heading">
               <div class="widget-heading">
                 <h3 id="support-heading">Recent Support Cases</h3>
-                <a class="widget-journey-link" id="support-cases-link" href="#support" aria-label="View all support cases"><img class="dashboard-icon journey-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt=""></a>
+                <a class="widget-journey-link" id="support-cases-link" href="#support" aria-label="View all support cases"><span class="dashboard-icon journey-icon widget-arrow" aria-hidden="true"></span></a>
               </div>
               <p class="widget-summary" id="support-summary">Your five most recently updated cases across all accounts.</p>
               <div class="table-scroll support-table-scroll">
@@ -297,7 +302,7 @@
             <section class="workspace-card leasing-card" id="widget-leasing" data-widget-card data-widget-id="leasing" aria-labelledby="leasing-heading">
               <div class="widget-heading">
                 <h3 id="leasing-heading">Leasing Asset Requests</h3>
-                <img class="dashboard-icon kpi-link-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt="">
+                <span class="dashboard-icon kpi-link-icon widget-arrow" aria-hidden="true"></span>
               </div>
               <div class="request-totals" aria-label="All asset requests by type">
                 <button type="button" data-legacy-screen="purchase-requests" data-request-type="Purchase" aria-label="1 Purchase request">1 Purchase</button><span data-request-type="Extension">2 Extension</span><span data-request-type="Collection">2 Collection</span>
@@ -326,7 +331,7 @@
             <section class="workspace-card contracts-card" id="widget-contracts" data-widget-card data-widget-id="contracts" aria-labelledby="contracts-heading">
               <div class="widget-heading">
                 <h3 id="contracts-heading">Contracts and Documents</h3>
-                <img class="dashboard-icon kpi-link-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt="">
+                <span class="dashboard-icon kpi-link-icon widget-arrow" aria-hidden="true"></span>
               </div>
               <p class="widget-summary" id="contracts-summary">Ordered by most recent <span aria-hidden="true">|</span> Showing 5 of 184 agreements</p>
               <div class="table-scroll detail-table-scroll">
@@ -348,7 +353,7 @@
             <section class="workspace-card invoicing-card" id="widget-invoicing" data-widget-card data-widget-id="invoicing" aria-labelledby="invoicing-heading">
               <div class="widget-heading">
                 <h3 id="invoicing-heading">Invoicing</h3>
-                <img class="dashboard-icon kpi-link-icon" data-theme-asset="arrow" src="./assets/dashboard/light/invoice-link.svg" alt="">
+                <span class="dashboard-icon kpi-link-icon widget-arrow" aria-hidden="true"></span>
               </div>
               <form class="invoice-search" id="invoice-search-form" role="search">
                 <label class="sr-only" for="invoice-search">Search invoices</label>
@@ -415,9 +420,17 @@
           </div>
           <div class="cases-table-scroll" role="region" aria-label="Support cases table" tabindex="0">
             <table class="cases-table">
-              <caption class="sr-only">Eligible support cases, ordered by most recently updated. Case details are not available in this prototype.</caption>
+              <caption class="sr-only">Eligible support cases. Select a column heading to sort. Case details are not available in this prototype.</caption>
               <colgroup><col><col><col><col><col><col><col></colgroup>
-              <thead><tr><th scope="col">Case number</th><th scope="col">Case title</th><th scope="col">Account</th><th scope="col">Status</th><th scope="col">Last updated</th><th scope="col">Rate</th><th scope="col">Created on</th></tr></thead>
+              <thead><tr>
+                <th scope="col"><button class="cases-sort" type="button" data-case-sort="number">Case number</button></th>
+                <th scope="col"><button class="cases-sort" type="button" data-case-sort="title">Case title</button></th>
+                <th scope="col"><button class="cases-sort" type="button" data-case-sort="account">Account</button></th>
+                <th scope="col"><button class="cases-sort" type="button" data-case-sort="status">Status</button></th>
+                <th scope="col" aria-sort="descending"><button class="cases-sort" type="button" data-case-sort="updated">Last updated</button></th>
+                <th scope="col"><button class="cases-sort" type="button" data-case-sort="rating">Rate</button></th>
+                <th scope="col"><button class="cases-sort" type="button" data-case-sort="created">Created on</button></th>
+              </tr></thead>
               <tbody id="cases-rows"></tbody>
             </table>
           </div>

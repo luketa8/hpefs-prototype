@@ -20,7 +20,11 @@ export function initializeCases() {
   const previous = document.querySelector('#cases-previous');
   const next = document.querySelector('#cases-next');
   const summary = document.querySelector('#cases-summary');
+  const sortButtons = [...document.querySelectorAll('[data-case-sort]')];
+  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
   let status = 'all';
+  let sortColumn = 'updated';
+  let sortDirection = 'descending';
   let page = 1;
   let pageCount = 1;
   let resultCount = cases.length;
@@ -38,6 +42,18 @@ export function initializeCases() {
       return (status === 'all' || (status === 'closed' ? closed : !closed))
         && [item.number, item.title, item.account, item.status, item.updated, item.created]
           .some(value => value.toLowerCase().includes(query));
+    });
+    filtered.sort((left, right) => {
+      const a = left[sortColumn];
+      const b = right[sortColumn];
+      if (sortColumn === 'rating') {
+        if (!a || !b) return a ? -1 : b ? 1 : 0;
+        return (a - b) * (sortDirection === 'ascending' ? 1 : -1);
+      }
+      const comparison = sortColumn === 'updated' || sortColumn === 'created'
+        ? Date.parse(`${a} 00:00:00 GMT`) - Date.parse(`${b} 00:00:00 GMT`)
+        : collator.compare(a, b);
+      return comparison * (sortDirection === 'ascending' ? 1 : -1);
     });
     const size = Number(pageSize.value);
     resultCount = filtered.length;
@@ -91,6 +107,18 @@ export function initializeCases() {
     render();
     announcementTimer = window.setTimeout(announceResults, 500);
   });
+  sortButtons.forEach(button => button.addEventListener('click', () => {
+    const column = button.dataset.caseSort;
+    sortDirection = column === sortColumn && sortDirection === 'ascending' ? 'descending' : 'ascending';
+    sortColumn = column;
+    sortButtons.forEach(item => {
+      if (item === button) item.parentElement.setAttribute('aria-sort', sortDirection);
+      else item.parentElement.removeAttribute('aria-sort');
+    });
+    page = 1;
+    render();
+    document.querySelector('#cases-status').textContent = `Sorted by ${button.textContent}, ${sortDirection}. ${summary.textContent}.`;
+  }));
   pageSize.addEventListener('change', () => { page = 1; render(true); });
   filters.forEach(button => button.addEventListener('click', () => {
     status = button.dataset.caseStatus;
