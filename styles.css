@@ -635,7 +635,8 @@ html[data-theme="dark"] .cases-content img { filter: invert(1); }
 .status-icon { width: 12px; height: 12px; }
 .row-action { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 5px; border: 0; border-radius: 999px; background: transparent; color: var(--dashboard-text); }
 .row-action .dashboard-icon { width: 14px; height: 14px; }
-.invoice-search { margin: 20px 0 24px; }
+.invoicing-card #invoice-summary { margin: 24px 0; }
+.invoice-search { margin: 0 0 24px; }
 .invoice-search .dashboard-icon { width: 16px; height: 16px; }
 .detail-table-scroll { overflow-x: auto; }
 .detail-table { width: 100%; min-width: 660px; border-collapse: collapse; table-layout: fixed; color: var(--dashboard-text); }
@@ -826,6 +827,17 @@ body:has(.legacy-screen[open]) { overflow: hidden; }
 .widget-discard-dialog__keep:hover { background: var(--dashboard-active); }
 .widget-discard-dialog__discard:hover { opacity: .88; }
 .widget-discard-dialog :focus-visible { outline: 2px solid var(--dashboard-anchor); outline-offset: 2px; }
+.sign-out-dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.sign-out-dialog :focus-visible { outline-color: var(--dashboard-text); }
+.sign-out-dialog__header { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.sign-out-dialog__close { display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--dashboard-text); cursor: pointer; }
+.sign-out-dialog__close:hover { background: var(--dashboard-active); }
+.sign-out-dialog__close span { width: 14px; height: 14px; background: currentColor; mask: url("./assets/dashboard/widgets/drawer-close.svg") center / contain no-repeat; }
+.sign-out-dialog__description { display: flex; flex-direction: column; gap: 16px; }
+.sign-out-dialog p { font-size: 14px; line-height: 20px; }
+@media (forced-colors: active) {
+  .sign-out-dialog__close span { forced-color-adjust: none; background: ButtonText; }
+}
 .side-panel { background: var(--dashboard-surface); }
 .dashboard-active .side-panel { margin-left: 12px; border-radius: 24px 0 0 24px; }
 .dashboard-active .side-panel .panel-content { padding-top: 40px; }

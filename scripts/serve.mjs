@@ -7,7 +7,19 @@ import { createDemoGate } from './demo-gate.mjs';
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const port = Number(process.env.PORT ?? 4173);
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.mp4': 'video/mp4' };
-const demoGate = process.env.DEMO_PASSWORD ? JSON.stringify(createDemoGate(process.env.DEMO_PASSWORD)) : null;
+let localBypass = false;
+if (!process.env.DEMO_PASSWORD) {
+  try {
+    const settings = JSON.parse(await readFile(resolve(root, '.local-prototype.json'), 'utf8'));
+    if (typeof settings.skipPassword !== 'boolean') throw new Error('skipPassword must be a boolean.');
+    localBypass = settings.skipPassword;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
+const demoGate = process.env.DEMO_PASSWORD
+  ? JSON.stringify(createDemoGate(process.env.DEMO_PASSWORD))
+  : localBypass ? JSON.stringify({ localBypass: true }) : null;
 
 const server = createServer(async (request, response) => {
   let pathname;

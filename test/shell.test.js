@@ -81,6 +81,37 @@ test('demo password gate handles invalid input, cancellation and unavailable con
   await context.close();
 });
 
+test('local bypass opens the workspace directly and preserves keyboard focus', async () => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  await page.route('**/demo-gate.json', route => route.fulfill({ json: { localBypass: true } }));
+  await page.goto(url);
+  const trigger = page.getByRole('button', { name: 'Sign in', exact: true });
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await page.locator('#shell').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#demo-gate').isVisible(), false);
+  assert.equal(await page.locator('#main-heading').evaluate(element => element === document.activeElement), true);
+  await page.close();
+});
+
+test('a remote site never uses the local bypass configuration', async () => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  await page.route('https://prototype.example/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/demo-gate.json') {
+      await route.fulfill({ json: { localBypass: true } });
+    } else {
+      const response = await route.fetch({ url: `${url}${path}` });
+      await route.fulfill({ response });
+    }
+  });
+  await page.goto('https://prototype.example/');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  assert.equal(await page.getByRole('dialog', { name: 'Sign in to the demo' }).isVisible(), true);
+  assert.equal(await page.locator('#shell').isHidden(), true);
+  await page.close();
+});
+
 test('avatar User menu supports keyboard navigation, placeholders and light dismissal', async () => {
   const page = await browser.newPage({ reducedMotion: 'reduce' });
   await page.goto(url);
@@ -138,6 +169,106 @@ test('avatar User menu supports keyboard navigation, placeholders and light dism
   await page.close();
 });
 
+test('Sign out confirmation supports keyboard focus, copy and every dismissal', async () => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  await page.goto(url);
+  await openShell(page);
+  const trigger = page.getByRole('button', { name: 'User menu', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'Sign out', exact: true });
+  const focused = () => page.evaluate(() => document.activeElement.id);
+  for (const dismiss of ['remain', 'close', 'escape']) {
+    await trigger.focus();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    assert.equal(await dialog.isVisible(), true);
+    assert.equal(await page.locator('#user-menu-popover').isVisible(), false);
+    assert.equal(await focused(), 'sign-out-remain');
+    assert.equal(await page.locator('dialog[open]').count(), 1);
+    assert.equal(await dialog.getAttribute('aria-labelledby'), 'sign-out-title');
+    assert.equal(await dialog.getAttribute('aria-describedby'), 'sign-out-description sign-out-portal-description');
+    assert.deepEqual(await dialog.locator('p').allTextContents(), [
+      'You will return to the sign-in page. Sign in again to access your account.',
+      'If you are signed in to Odessa Partner Portal, log out there separately.',
+    ]);
+    await page.keyboard.press('Tab');
+    assert.equal(await focused(), 'sign-out-confirm');
+    await page.keyboard.press('Tab');
+    assert.equal(await focused(), 'sign-out-close');
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await focused(), 'sign-out-confirm');
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await focused(), 'sign-out-remain');
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await focused(), 'sign-out-close');
+    await page.keyboard.press('Tab');
+    assert.equal(await focused(), 'sign-out-remain');
+    if (dismiss === 'remain') await page.keyboard.press('Enter');
+    else if (dismiss === 'close') await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    else await page.keyboard.press('Escape');
+    assert.equal(await dialog.isHidden(), true);
+    assert.equal(await focused(), 'user-menu');
+    assert.equal(await page.locator('#shell').isVisible(), true);
+    assert.equal(await page.locator('#login-view').isHidden(), true);
+  }
+  await page.close();
+});
+
+test('Sign out confirmation matches light, dark and mobile geometry without accessibility violations', async () => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(url);
+  await openShell(page);
+  for (const theme of ['light', 'dark']) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    if (theme === 'dark') await page.locator('#theme-toggle').click();
+    for (const [width, height] of [[1440, 900], [320, 600], [568, 280]]) {
+      await page.setViewportSize({ width, height: Math.max(height, 600) });
+      await page.locator('#user-menu').click();
+      await page.getByRole('menuitem', { name: 'Sign out', exact: true }).click();
+      await page.setViewportSize({ width, height });
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      const geometry = await page.locator('#sign-out-dialog').evaluate(dialog => {
+        const box = dialog.getBoundingClientRect();
+        const style = getComputedStyle(dialog);
+        const panel = getComputedStyle(dialog.firstElementChild);
+        const heading = getComputedStyle(dialog.querySelector('h2'));
+        const paragraph = getComputedStyle(dialog.querySelector('p'));
+        const cancel = getComputedStyle(dialog.querySelector('#sign-out-remain'));
+        const icon = dialog.querySelector('.sign-out-dialog__close span');
+        return {
+          width: box.width, left: box.left, right: box.right, top: box.top, bottom: box.bottom,
+          background: style.backgroundColor, padding: panel.padding,
+          headingSize: heading.fontSize, paragraphSize: paragraph.fontSize, paragraphLine: paragraph.lineHeight,
+          iconWidth: icon.getBoundingClientRect().width, iconHeight: icon.getBoundingClientRect().height,
+          iconAsset: getComputedStyle(icon).maskImage,
+          cancelBackground: cancel.backgroundColor,
+          focusOutlineColor: cancel.outlineColor, headingColor: heading.color,
+          focusOutlineStyle: cancel.outlineStyle, focusOutlineWidth: cancel.outlineWidth,
+          overflow: document.documentElement.scrollWidth > innerWidth,
+        };
+      });
+      assert.equal(geometry.width, Math.min(560, width - 32));
+      assert.ok(geometry.left >= 16 && geometry.right <= width - 16 && geometry.top >= 16 && geometry.bottom <= height - 16);
+      assert.equal(geometry.background, theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(29, 31, 39)');
+      assert.equal(geometry.padding, '24px');
+      assert.equal(geometry.headingSize, '24px');
+      assert.equal(geometry.paragraphSize, '14px');
+      assert.equal(geometry.paragraphLine, '20px');
+      assert.deepEqual([geometry.iconWidth, geometry.iconHeight], [14, 14]);
+      assert.match(geometry.iconAsset, /assets\/dashboard\/widgets\/drawer-close\.svg/);
+      assert.equal(geometry.cancelBackground, 'rgba(0, 0, 0, 0)');
+      assert.equal(geometry.focusOutlineColor, geometry.headingColor);
+      assert.equal(geometry.focusOutlineStyle, 'solid');
+      assert.ok(parseFloat(geometry.focusOutlineWidth) >= 2);
+      assert.equal(geometry.overflow, false);
+      assert.deepEqual((await new AxeBuilder({ page }).include('#sign-out-dialog').analyze()).violations, [], `${theme}, ${width}x${height}`);
+      await page.locator('#sign-out-remain').click();
+    }
+  }
+  await context.close();
+});
+
 test('User menu sign out returns from My Cases to login and protects unsaved widget edits', async () => {
   const page = await browser.newPage({ reducedMotion: 'reduce' });
   await page.goto(url);
@@ -145,6 +276,10 @@ test('User menu sign out returns from My Cases to login and protects unsaved wid
   await page.getByRole('link', { name: 'View all support cases' }).click();
   await page.locator('#user-menu').click();
   await page.getByRole('menuitem', { name: 'Sign out', exact: true }).click();
+  assert.equal(await page.locator('#shell').isVisible(), true);
+  await page.locator('#sign-out-confirm').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('dialog[open]').count(), 0);
   assert.equal(await page.locator('#shell').isHidden(), true);
   assert.equal(await page.locator('#login-view').isVisible(), true);
   assert.equal(await page.title(), 'HPE Financial Services Portal');
@@ -161,21 +296,45 @@ test('User menu sign out returns from My Cases to login and protects unsaved wid
 
   await page.locator('#manage-widgets-trigger').click();
   await page.locator('#widget-toggle-invoicing').uncheck();
+  for (const dismiss of ['remain', 'close', 'escape']) {
+    await page.locator('#user-menu').click();
+    await page.getByRole('menuitem', { name: 'Sign out', exact: true }).click();
+    if (dismiss === 'escape') await page.keyboard.press('Escape');
+    else await page.locator(dismiss === 'remain' ? '#sign-out-remain' : '#sign-out-close').click();
+    assert.equal(await page.locator('dialog[open]').count(), 0);
+    assert.equal(await page.locator('#widget-toggle-invoicing').isChecked(), false);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'user-menu');
+  }
   for (const dismiss of ['keep', 'escape']) {
     await page.locator('#user-menu').click();
     await page.getByRole('menuitem', { name: 'Sign out', exact: true }).click();
+    assert.equal(await page.locator('#widget-discard-dialog').isHidden(), true);
+    await page.locator('#sign-out-confirm').click();
+    assert.equal(await page.locator('#sign-out-dialog').isHidden(), true);
+    assert.equal(await page.locator('dialog[open]').count(), 1);
     assert.equal(await page.locator('#widget-discard-dialog').isVisible(), true);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'widget-discard-keep');
     assert.equal(await page.locator('#login-view').isHidden(), true);
     if (dismiss === 'keep') await page.locator('#widget-discard-keep').click();
     else await page.keyboard.press('Escape');
     assert.equal(await page.locator('#widget-toggle-invoicing').isChecked(), false);
     assert.equal(await page.locator('#shell').isVisible(), true);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'user-menu');
+    // A later ordinary discard must not resume the canceled sign-out.
+    await page.locator('#manage-widgets-close').click();
+    await page.locator('#widget-discard-confirm').click();
+    assert.equal(await page.locator('#shell').isVisible(), true);
+    await page.locator('#manage-widgets-trigger').click();
+    await page.locator('#widget-toggle-invoicing').uncheck();
   }
   await page.locator('#user-menu').click();
   await page.getByRole('menuitem', { name: 'Sign out', exact: true }).click();
+  await page.locator('#sign-out-confirm').click();
   await page.locator('#widget-discard-confirm').click();
   assert.equal(await page.locator('#login-view').isVisible(), true);
   assert.equal(await page.locator('#widget-discard-dialog').isVisible(), false);
+  assert.equal(await page.locator('#sign-out-dialog').isVisible(), false);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'login-heading');
   await openShell(page);
   assert.equal(await page.locator('#widget-invoicing').isVisible(), true);
   assert.equal(await page.locator('#manage-widgets-panel').isVisible(), false);
@@ -1117,7 +1276,7 @@ test('menu flyouts select destinations, dismiss with Escape and isolate mobile c
   await page.locator('#local-nav').waitFor({ state: 'hidden' });
   assert.equal(await page.evaluate(() => document.activeElement.dataset.section), 'contracts-documents');
   await page.locator('[data-section="invoices"]').click();
-  assert.equal(await page.getByRole('heading', { name: 'Invoices', exact: true }).isVisible(), true);
+  assert.equal(await page.locator('#local-nav').getByRole('heading', { name: 'Invoices', exact: true }).isVisible(), true);
   assert.equal(await page.getByRole('link', { name: 'Open invoices' }).isVisible(), true);
   await page.getByRole('link', { name: 'Invoice management' }).click();
   await page.locator('#local-nav').waitFor({ state: 'hidden' });
@@ -1251,6 +1410,8 @@ test('account selection updates metrics and composes with searches', async () =>
   );
   assert.deepEqual(await values(), ['184', '16', '7', 'USD 42,680.00']);
   assert.deepEqual(await widgetRows(), [5, 4, 5, 5, 5]);
+  assert.equal(await page.locator('#invoice-summary').textContent(), 'Ordered by due date | Showing 4 of 4 invoices');
+  assert.deepEqual(await page.locator('#invoice-rows td:first-child > span').allTextContents(), ['CT-2026-0184', 'CT-2026-0156', 'CT-2026-0185', 'CT-2026-0168']);
 
   const trigger = page.locator('#account-selector-trigger');
   await trigger.click();
@@ -1263,6 +1424,7 @@ test('account selection updates metrics and composes with searches', async () =>
   assert.deepEqual(await values(), ['88', '7', '3', 'USD 31,120.00']);
   assert.equal(await page.locator('#lease-rows tr:visible').count(), 2);
   assert.equal(await page.locator('#invoice-rows tr:visible').count(), 2);
+  assert.equal(await page.locator('#invoice-summary').textContent(), 'Ordered by due date | Showing 2 of 2 invoices');
   assert.deepEqual(await widgetRows(), [2, 2, 2, 2, 2]);
   assert.deepEqual(await page.locator('.request-totals > *').allTextContents(), ['0 Purchase', '1 Extension', '1 Collection']);
   assert.match(await page.locator('#support-summary').textContent(), /Showing 2 of 2 recent cases for selected accounts/);
@@ -1276,11 +1438,16 @@ test('account selection updates metrics and composes with searches', async () =>
   await page.locator('#dashboard-search-input').fill('inv');
   await page.locator('#invoice-search').fill('261003');
   assert.equal(await page.locator('#invoice-rows tr:visible').count(), 1);
+  assert.equal(await page.locator('#invoice-summary').textContent(), 'Ordered by due date | Showing 1 of 2 invoices');
   assert.deepEqual(await widgetRows(), [0, 1, 1, 0, 0]);
   await page.locator('#dashboard-search-input').fill('expired');
   assert.equal(await page.locator('#invoice-rows tr:visible').count(), 0);
+  assert.equal(await page.locator('#invoice-summary').textContent(), 'Ordered by due date | Showing 0 of 2 invoices');
   assert.equal(await page.locator('#lease-empty').isVisible(), true);
   await page.locator('#dashboard-search-input').fill('');
+  assert.equal(await page.locator('#invoice-rows tr:visible').count(), 1);
+  await page.locator('#invoice-search').fill('');
+  await page.locator('#invoice-search').fill('CT-2026-0156');
   assert.equal(await page.locator('#invoice-rows tr:visible').count(), 1);
   await page.locator('#invoice-search').fill('');
 
@@ -1290,6 +1457,7 @@ test('account selection updates metrics and composes with searches', async () =>
   assert.deepEqual(await values(), ['0', '0', '0', 'USD 0.00']);
   assert.equal(await page.locator('#lease-rows tr:visible').count(), 0);
   assert.equal(await page.locator('#invoice-empty').isVisible(), true);
+  assert.equal(await page.locator('#invoice-summary').textContent(), 'Ordered by due date | Showing 0 of 0 invoices');
   assert.deepEqual(await widgetRows(), [0, 0, 0, 0, 0]);
   for (const id of ['support-empty', 'request-empty', 'contracts-empty']) {
     assert.equal(await page.locator(`#${id}`).isVisible(), true);

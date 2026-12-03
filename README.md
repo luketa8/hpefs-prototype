@@ -4,15 +4,17 @@ A static prototype that opens on the HPE Financial Services login design and tra
 
 ## Run locally
 
-Install Node.js 20 or later, then run `npm install`. Set `DEMO_PASSWORD` in your local environment before running `npm run dev`, and open <http://127.0.0.1:4173>. If the variable is missing, the password check reports that it is unavailable. Set `PORT` to use a different local port. For browser tests, run `npx playwright install chromium` once, then `npm test`.
+Install Node.js 20 or later, then run `npm install`. For password-free local sign-in, create the ignored file `.local-prototype.json` in the project root with `{"skipPassword": true}`, run `npm run dev`, and open <http://127.0.0.1:4173>. This setting applies only to the loopback preview server, not GitHub Pages. Set `PORT` to use a different local port. For browser tests, run `npx playwright install chromium` once, then `npm test`.
 
-To enter the password without echoing it in a terminal, run the following and type the password when `read` waits for input:
+To test the password prompt locally instead, set `DEMO_PASSWORD` before starting the server; it takes precedence over the local setting. To enter it without echoing it in a terminal, run the following and type the password when `read` waits for input:
 
 ```sh
 read -rs DEMO_PASSWORD
 export DEMO_PASSWORD
 npm run dev
 ```
+
+Without either configuration, the password check reports that it is unavailable.
 
 For GitHub Pages, add `PASSWORD` in repository Settings → Secrets and variables → Actions, or as a `github-pages` environment secret, before deploying. The workflow supplies it to the build as `DEMO_PASSWORD` and fails if it is missing. **This is only a demo gate, not security:** the site and assets are public, the client-side check can be bypassed, and a password verifier is published and can be attacked offline. Do not reuse a sensitive password; use access-controlled hosting to protect content.
 
@@ -29,10 +31,11 @@ For GitHub Pages, add `PASSWORD` in repository Settings → Secrets and variable
 - `src/app.js` handles the static login transition, section flyouts, page navigation, URL-fragment placeholders, Escape dismissal and focus return, the side panel and light/dark theme. Unimplemented destinations announce that they are unavailable in this static prototype.
 - The Recent Support Cases arrow and the Support navigation link open My Cases, based on Figma node `8253:44565`. `src/cases.js` provides search, All/Active/Closed filters, and pagination (5/10/20 items per page). Resolved and Closed cases are grouped under Closed. The page uses the ten illustrative, cross-account records from Figma, independently of dashboard account selection; totals reflect those records rather than the design's placeholder 100 items. Case numbers in both the widget and page are non-interactive; Start a new case remains an explicit placeholder. Home, the header brand, and browser Back/Forward return between views without resetting dashboard data or widget settings. Unsaved widget changes require confirmation before opening My Cases.
 - Account selection aggregates sample KPI values and filters every dashboard widget: upcoming leases, invoices, recent support cases, asset requests, and contract documents. Request-type counts are derived from the selected sample records; summaries and empty states follow the same selection. Global search composes with account selection across all widgets, while invoice search remains invoice-only. Values are illustrative, not live financial data; selections and data are not persisted. Legacy screenshots remain fixed reference images.
+- The Invoices summary shows visible and selected sample invoice counts, ordered by due date; searches update the visible count.
 - Sign-in selects Home in the navigation. Working legacy journey controls gain an outline and underline only on pointer hover; unavailable controls show an unavailable cursor, and decorative arrows remain non-interactive. Keyboard focus indicators stay visible.
 - All KPI and widget header arrows share the exact 24x24 SVG from Figma node `8185:1696` in `assets/dashboard/widget-arrow.svg`. A CSS mask applies the existing light/dark link color without changing the SVG; hover cues and working destinations remain unchanged.
 - The navigation rail shows labels on hover and keyboard focus; Escape dismisses them. Sign-in fades in the dashboard unless reduced motion is requested.
-- The avatar opens a User menu with View profile, Switch user, and Sign out, using exact 24px user/group/logout SVGs from the HPE production icon library. The menu supports arrow keys, Home/End, Tab, Escape, and outside-click dismissal. Profile and user switching remain explicit placeholders; Sign out returns to login and confirms before discarding unsaved widget changes. This is a UI-only demo, not authentication; applied dashboard settings remain in memory for the next demo sign-in.
+- The avatar opens a User menu with View profile, Switch user, and Sign out, using exact 24px user/group/logout SVGs from the HPE production icon library. The menu supports arrow keys, Home/End, Tab, Escape, and outside-click dismissal. Profile and user switching remain explicit placeholders. Sign out opens the responsive, theme-aware confirmation from Figma node `8303:9486`, initially focusing Remain signed in. Remain signed in, Close, and Escape dismiss it and return focus to the avatar. Confirming closes it before requesting a separate confirmation for unsaved widget changes; Keep editing or Escape cancels sign-out and preserves the edits. Confirmed discard proceeds to login, focusing its heading. Signing out of Odessa Partner Portal remains a separate action. This is a UI-only demo, not authentication; applied dashboard settings remain in memory for the next demo sign-in.
 - The login visual scales with its column width, not viewport height. Its copy stays in the layout so short windows scroll naturally and narrow layouts grow to fit the text without clipping. Support and Inbox use the life-ring and envelope icons from the Figma navigation component.
 
 The desktop shell has a 56px icon rail, a 264px collapsible section flyout, a flexible main frame and a dismissible right panel. On narrow screens the flyout overlays the dashboard while making obscured content inert. Controls support keyboard focus, Escape dismissal, reduced motion and forced colors. Check contrast and keyboard behavior whenever tokens or interactions change; this foundation alone is not a WCAG conformance claim.

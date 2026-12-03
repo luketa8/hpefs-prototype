@@ -26,6 +26,8 @@ const themeToggle = document.querySelector('#theme-toggle');
 const userMenuTrigger = document.querySelector('#user-menu');
 const userMenuPopover = document.querySelector('#user-menu-popover');
 const userMenuItems = [...userMenuPopover.querySelectorAll('[role="menuitem"]')];
+const signOutDialog = document.querySelector('#sign-out-dialog');
+const signOutRemain = document.querySelector('#sign-out-remain');
 const accountSelectorTrigger = document.querySelector('#account-selector-trigger');
 const accountSelectorDialog = document.querySelector('#account-selector-dialog');
 const accountSearch = document.querySelector('#account-search');
@@ -214,7 +216,20 @@ const demoGateError = document.querySelector('#demo-gate-error');
 const demoGateSubmit = document.querySelector('#demo-gate-submit');
 let demoGateAttempt = 0;
 
-document.querySelector('#sign-in').addEventListener('click', () => demoGate.showModal());
+document.querySelector('#sign-in').addEventListener('click', async () => {
+  if (['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+    try {
+      const response = await fetch('./demo-gate.json', { cache: 'no-store' });
+      if (response.ok && (await response.json()).localBypass === true) {
+        if (!loginView.hidden) openDemoWorkspace();
+        return;
+      }
+    } catch (error) {
+      console.error('Unable to load the local demo configuration.', error);
+    }
+  }
+  if (!loginView.hidden && !demoGate.open) demoGate.showModal();
+});
 document.querySelector('#demo-gate-cancel').addEventListener('click', () => demoGate.close());
 demoGate.addEventListener('close', () => {
   demoGateAttempt += 1;
@@ -463,6 +478,33 @@ for (const item of userMenuPopover.querySelectorAll('[data-prototype-message]'))
 }
 document.querySelector('#sign-out').addEventListener('click', () => {
   closeUserMenu();
+  signOutDialog.showModal();
+  signOutRemain.focus();
+});
+function closeSignOutDialog() {
+  signOutDialog.close();
+  userMenuTrigger.focus();
+}
+signOutRemain.addEventListener('click', closeSignOutDialog);
+document.querySelector('#sign-out-close').addEventListener('click', closeSignOutDialog);
+signOutDialog.addEventListener('cancel', event => {
+  event.preventDefault();
+  closeSignOutDialog();
+});
+signOutDialog.addEventListener('keydown', event => {
+  if (event.key !== 'Tab') return;
+  const first = document.querySelector('#sign-out-close');
+  const last = document.querySelector('#sign-out-confirm');
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+});
+document.querySelector('#sign-out-confirm').addEventListener('click', () => {
+  closeSignOutDialog();
   if (widgetManagerOpen && widgetConfigurationChanged()) {
     signOutAfterWidgetDiscard = true;
     requestCloseWidgetManager(userMenuTrigger);
@@ -948,8 +990,10 @@ function updateDashboard() {
   }
   const visibleLeases = leaseRows.filter(row => !row.hidden).length;
   const visibleInvoices = invoiceRows.filter(row => !row.hidden).length;
+  const selectedInvoices = invoiceRows.filter(row => appliedAccountIds.has(row.dataset.accountId)).length;
   document.querySelector('#lease-summary').textContent = `Ordered by most recent | Showing ${visibleLeases} of ${numberFormat.format(totals.active)} agreements`;
   document.querySelector('#lease-empty').hidden = visibleLeases > 0;
+  document.querySelector('#invoice-summary').textContent = `Ordered by due date | Showing ${visibleInvoices} of ${selectedInvoices} invoices`;
   document.querySelector('#invoice-empty').hidden = visibleInvoices > 0;
 
   const selectedRequests = requestRows.filter(row => appliedAccountIds.has(row.dataset.accountId));
