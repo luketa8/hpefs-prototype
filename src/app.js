@@ -191,12 +191,15 @@ function stopLoginVideo() {
   loginVideo.hidden = true;
 }
 
-loginVideo.addEventListener('error', () => {
+function handleLoginVideoError() {
   if (loginVideo.hidden || reducedMotionPreference.matches || loginView.hidden) return;
   console.error('Unable to load the decorative login video.', loginVideo.error);
   stopLoginVideo();
   loginVisual.classList.add('login-visual--video-failed');
-});
+}
+
+loginVideo.addEventListener('error', handleLoginVideoError);
+loginVideo.querySelector('source').addEventListener('error', handleLoginVideoError);
 
 reducedMotionPreference.addEventListener('change', () => {
   if (reducedMotionPreference.matches) {

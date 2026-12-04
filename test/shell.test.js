@@ -1952,7 +1952,7 @@ test('login video loops continuously and respects reduced motion', async () => {
   await page.locator('#login-video').evaluate(video => { video.currentTime = video.duration - 0.3; });
   await page.waitForFunction(() => {
     const video = document.querySelector('#login-video');
-    return !video.paused && video.currentTime < video.duration - 1;
+    return !video.paused && video.readyState >= 2 && video.currentTime > 0 && video.currentTime < video.duration - 1;
   }, null, { timeout: 10000 });
   assert.equal(await page.locator('#login-video').isVisible(), true);
   assert.equal(await page.locator('#login-video').evaluate(video => video.currentTime > 0 && video.readyState >= 2), true);
@@ -1998,8 +1998,16 @@ test('login video failures display the still-image fallback', async () => {
     assert.equal(await page.locator('#login-video').isHidden(), true, failure);
     const background = await page.locator('.login-visual').evaluate(element => getComputedStyle(element).backgroundImage);
     assert.match(background, /hpefs-login-photo\.png/, failure);
+    await page.evaluate(async () => {
+      const image = new Image();
+      image.src = './assets/hpefs-login-photo.png';
+      await image.decode();
+    });
     assert.equal(await page.locator('#login-heading').isVisible(), true, failure);
     assert.equal(await page.locator('#video-toggle').count(), 0, failure);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForFunction(() => !document.querySelector('.login-visual').classList.contains('login-visual--video-failed'));
+    assert.equal(await page.locator('#login-video').isHidden(), true, failure);
     await page.close();
   }
 });
