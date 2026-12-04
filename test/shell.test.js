@@ -505,6 +505,87 @@ test('screenshots preserve header account selection and unsaved widget edits', a
   await page.close();
 });
 
+test('disabled buttons remain visible and disabled on hover in both themes', async () => {
+  for (const theme of ['light', 'dark']) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+    await page.goto(url);
+    await openShell(page);
+    if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+
+    async function checkHover(button, hoverCursor) {
+      await button.scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      assert.equal(await button.isDisabled(), true);
+      const before = await button.evaluate(element => ({
+        opacity: Number(getComputedStyle(element).opacity),
+        background: getComputedStyle(element).backgroundColor,
+        cursor: getComputedStyle(element).cursor,
+      }));
+      await button.hover();
+      await page.waitForFunction(([element, opacity]) => Number(getComputedStyle(element).opacity) !== opacity, [await button.elementHandle(), before.opacity]);
+      const hovered = await button.evaluate(element => ({
+        opacity: Number(getComputedStyle(element).opacity),
+        background: getComputedStyle(element).backgroundColor,
+        cursor: getComputedStyle(element).cursor,
+        hover: element.matches(':hover'),
+        disabled: element.disabled,
+      }));
+      assert.equal(hovered.hover, true);
+      assert.equal(hovered.disabled, true);
+      const opacityChange = Math.abs(hovered.opacity - before.opacity);
+      assert.ok(hovered.opacity > 0 && opacityChange > 0 && opacityChange <= 0.11, `${theme}: ${before.opacity} -> ${hovered.opacity}`);
+      assert.equal(hovered.background, before.background);
+      assert.equal(hovered.cursor, hoverCursor ?? before.cursor);
+      await page.mouse.move(0, 0);
+      await page.waitForFunction(([element, opacity]) => Number(getComputedStyle(element).opacity) === opacity, [await button.elementHandle(), before.opacity]);
+      assert.equal(Number(await button.evaluate(element => getComputedStyle(element).opacity)), before.opacity);
+    }
+
+    await checkHover(page.locator('#support-rows button:disabled').first(), 'not-allowed');
+    await page.locator('#manage-widgets-trigger').click();
+    await checkHover(page.locator('.widget-order-button:disabled').first());
+    await page.locator('#manage-widgets-close').click();
+    await page.getByRole('link', { name: 'View all support cases' }).click();
+    await checkHover(page.locator('#cases-previous'));
+    await page.close();
+  }
+});
+
+test('Start a new case remains visible on hover in both themes', async () => {
+  for (const theme of ['light', 'dark']) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+    await page.goto(url);
+    await openShell(page);
+    if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+    await page.getByRole('link', { name: 'View all support cases' }).click();
+    const button = page.getByRole('button', { name: 'Start a new case' });
+    await page.mouse.move(0, 0);
+    const before = await button.evaluate(element => ({
+      background: getComputedStyle(element).backgroundColor,
+      color: getComputedStyle(element).color,
+      opacity: Number(getComputedStyle(element).opacity),
+    }));
+    await button.hover();
+    await page.waitForFunction(([element, opacity]) => element.matches(':hover') && Number(getComputedStyle(element).opacity) !== opacity, [await button.elementHandle(), before.opacity], { timeout: 3000 });
+    const hover = await button.evaluate(element => ({
+      background: getComputedStyle(element).backgroundColor,
+      color: getComputedStyle(element).color,
+      opacity: Number(getComputedStyle(element).opacity),
+      cursor: getComputedStyle(element).cursor,
+    }));
+    assert.notEqual(before.background, 'rgba(0, 0, 0, 0)', theme);
+    assert.equal(hover.background, before.background, theme);
+    assert.equal(hover.color, before.color, theme);
+    assert.ok(hover.opacity < before.opacity && hover.opacity >= before.opacity - 0.11, `${theme}: ${before.opacity} -> ${hover.opacity}`);
+    assert.equal(hover.cursor, 'not-allowed', theme);
+    await page.mouse.move(0, 0);
+    await page.waitForFunction(([element, opacity]) => Number(getComputedStyle(element).opacity) === opacity, [await button.elementHandle(), before.opacity]);
+    await button.click();
+    assert.match(await page.locator('#dashboard-status').textContent(), /Starting a new case is not available/);
+    await page.close();
+  }
+});
+
 test('My Cases opens from Support, filters sample cases and paginates without enabling case details', async () => {
   const page = await browser.newPage({ reducedMotion: 'reduce' });
   await page.goto(url);

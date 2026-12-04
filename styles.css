@@ -81,6 +81,7 @@ html, body { margin: 0; min-height: 100%; }
 body { background: var(--surface-canvas); color: var(--text); font-size: 14px; line-height: 1.5; }
 button, input { font: inherit; }
 button { color: inherit; cursor: pointer; }
+button:disabled:hover { opacity: .9; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 [hidden] { display: none !important; }
@@ -547,7 +548,7 @@ h1, h2, h3 { font-weight: 500; }
 .cases-filters button[aria-pressed="true"] { border-color: var(--dashboard-anchor); background: var(--cases-selected); color: var(--dashboard-anchor); }
 .cases-filters button:hover { text-decoration: underline; }
 .cases-new { min-height: 36px; margin-left: auto; padding: 5px 19px; font-size: 16px; line-height: 24px; }
-.cases-new:hover { cursor: not-allowed; opacity: 1; }
+.cases-new:hover { cursor: not-allowed; opacity: .4; }
 .cases-table-scroll { position: relative; width: 100%; min-width: 0; overflow-x: auto; }
 .cases-table { width: calc(100% - 48px); min-width: 1000px; border-collapse: collapse; table-layout: fixed; }
 .cases-table col:nth-child(1) { width: 12.037%; }
@@ -579,6 +580,7 @@ h1, h2, h3 { font-weight: 500; }
 .cases-pagination [aria-current="page"] { border-color: var(--dashboard-anchor); }
 .cases-pagination button:hover:not(:disabled) { background: var(--dashboard-active); }
 .cases-pagination button:disabled { cursor: default; opacity: .4; }
+.cases-pagination button:disabled:hover { opacity: .45; }
 html[data-theme="dark"] .cases-content { --cases-selected: #044b3c; --cases-rating: #ffbf6b; --cases-table-border: rgb(255 255 255 / 12%); }
 html[data-theme="dark"] .cases-content img { filter: invert(1); }
 .kpi-card-heading > div { min-width: 0; }
@@ -719,7 +721,7 @@ html[data-theme="dark"] .cases-content img { filter: invert(1); }
     outline-offset: 2px;
     background: var(--dashboard-active);
   }
-  #shell [data-prototype-message]:hover,
+  #shell [data-prototype-message]:not(.cases-new):hover,
   .user-menu-popover [data-prototype-message]:hover,
   .lease-actions-popover [data-prototype-message]:hover {
     cursor: not-allowed;
@@ -775,6 +777,7 @@ html[data-theme="dark"] .cases-content img { filter: invert(1); }
 .widget-order-button, .widget-drag-handle { width: 32px; height: 32px; padding: 9px; border-radius: 6px; }
 .widget-order-button img, .widget-drag-handle img { display: block; width: 14px; height: 14px; }
 .widget-order-button:disabled { opacity: .3; cursor: default; }
+.widget-order-button:disabled:hover { opacity: .35; }
 .widget-drag-handle { cursor: grab; touch-action: none; user-select: none; }
 .widget-drag-handle:active { cursor: grabbing; }
 :root[data-theme="dark"] .widget-manager__close img,
