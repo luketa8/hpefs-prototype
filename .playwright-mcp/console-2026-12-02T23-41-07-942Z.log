@@ -1,0 +1,3 @@
+[     107ms] Error: Missing dashboard widget: reporting
+    at applyWidgetConfiguration (http://127.0.0.1:4173/src/app.js:630:22)
+    at http://127.0.0.1:4173/src/app.js:653:1

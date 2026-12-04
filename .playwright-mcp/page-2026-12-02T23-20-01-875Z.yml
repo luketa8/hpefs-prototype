@@ -1,0 +1,203 @@
+- generic [ref=e1]:
+  - link "Skip to main content" [ref=e3] [cursor=pointer]:
+    - /url: "#main-content"
+  - generic [ref=e49]:
+    - navigation "Primary navigation" [ref=e50]:
+      - button "Open navigation panel" [ref=e51] [cursor=pointer]
+      - generic [ref=e52]:
+        - button "Home" [ref=e53] [cursor=pointer]
+        - button "Contracts and documents, 2 notifications" [pressed] [ref=e54] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e55]: "2"
+        - button "Invoices" [ref=e56] [cursor=pointer]
+        - button "Reports" [ref=e57] [cursor=pointer]
+        - button "Assets and requests" [ref=e58] [cursor=pointer]
+        - button "Support" [ref=e59] [cursor=pointer]
+        - button "Help" [ref=e60] [cursor=pointer]
+        - button "Settings" [ref=e61] [cursor=pointer]
+      - generic [ref=e62]:
+        - button "Close notifications" [expanded] [active] [ref=e267] [cursor=pointer]
+        - button "Switch to dark theme" [ref=e64] [cursor=pointer]
+        - img "Tina's profile photo" [ref=e65]
+    - generic [ref=e66]:
+      - banner [ref=e67]:
+        - link "HPE Financial Services dashboard" [ref=e68] [cursor=pointer]:
+          - /url: "#main-content"
+          - img "HPE" [ref=e69]
+          - generic [ref=e70]: Financial Services
+        - generic [ref=e71]:
+          - search [ref=e72]:
+            - generic [ref=e73]: Search contracts, invoices, reports
+            - searchbox "Search contracts, invoices, reports" [ref=e74]
+          - button "All accounts | EUR" [ref=e75] [cursor=pointer]
+      - main "Good morning, Tina." [ref=e77]:
+        - generic [ref=e78]:
+          - generic [ref=e79]:
+            - heading "Good morning, Tina." [level=1] [ref=e80]
+            - paragraph [ref=e81]: Your leasing overview across all selected accounts.
+          - button "Refresh" [ref=e82] [cursor=pointer]
+        - region "Your portfolio" [ref=e84]:
+          - heading "Your portfolio" [level=2] [ref=e85]
+          - generic [ref=e86]:
+            - article [ref=e87]:
+              - generic [ref=e89]:
+                - heading "Active contracts" [level=3] [ref=e90]
+                - paragraph [ref=e91]: All active agreements
+              - paragraph [ref=e92]: "184"
+            - article [ref=e93]:
+              - generic [ref=e95]:
+                - heading "Maturing contracts" [level=3] [ref=e96]
+                - paragraph [ref=e97]: Meturing in the next 140 days
+              - paragraph [ref=e98]: "16"
+            - article [ref=e99]:
+              - generic [ref=e101]:
+                - heading "Expired contracts" [level=3] [ref=e102]
+                - paragraph [ref=e103]: Past maturity with active assets
+              - paragraph [ref=e104]: "7"
+            - article [ref=e105]:
+              - generic [ref=e107]:
+                - heading "Past due" [level=3] [ref=e108]
+                - paragraph [ref=e109]: Outstanding due invoices
+              - paragraph [ref=e110]: USD 42,680.00
+        - region "Your workspace" [ref=e111]:
+          - generic [ref=e112]:
+            - heading "Your workspace" [level=2] [ref=e113]
+            - button "Manage widgets" [ref=e114] [cursor=pointer]
+          - generic [ref=e115]:
+            - region "Upcoming End of Lease" [ref=e116]:
+              - heading "Upcoming End of Lease" [level=3] [ref=e118]
+              - paragraph [ref=e119]: Ordered by most recent | Showing 5 of 184 agreements
+              - table "Upcoming contract end-of-lease details" [ref=e121]:
+                - caption [ref=e122]: Upcoming contract end-of-lease details
+                - rowgroup [ref=e128]:
+                  - row [ref=e129]:
+                    - columnheader "Contract" [ref=e130]
+                    - columnheader "Status" [ref=e131]
+                    - columnheader "Maturity" [ref=e132]
+                    - columnheader "Actions" [ref=e133]
+                - rowgroup [ref=e134]:
+                  - row [ref=e135]:
+                    - cell "123456789101112131415U01 HPE Test Company Name for End User Company Name Srl" [ref=e136]:
+                      - button "123456789101112131415U01" [ref=e137] [cursor=pointer]
+                      - generic [ref=e138]: HPE Test Company Name for End User Company Name Srl
+                    - cell "Expiring soon" [ref=e139]
+                    - cell [ref=e141]:
+                      - time [ref=e142]: Nov 25, 2026
+                    - cell [ref=e143]:
+                      - button "More options for contract 123456789101112131415U01" [ref=e144] [cursor=pointer]
+                  - row [ref=e145]:
+                    - cell "123456789101112131415U01R1 ABC Test Test Test CC Compnay Test For Everyone Ltd" [ref=e146]:
+                      - button "123456789101112131415U01R1" [ref=e147] [cursor=pointer]
+                      - generic [ref=e148]: ABC Test Test Test CC Compnay Test For Everyone Ltd
+                    - cell "Expiring soon" [ref=e149]
+                    - cell [ref=e151]:
+                      - time [ref=e152]: Nov 25, 2026
+                    - cell [ref=e153]:
+                      - button "More options for contract 123456789101112131415U01R1" [ref=e154] [cursor=pointer]
+                  - row [ref=e155]:
+                    - cell "123456789101112131415U04ABC HPE Test Company Name for End User Compnay Name Srl" [ref=e156]:
+                      - button "123456789101112131415U04ABC" [ref=e157] [cursor=pointer]
+                      - generic [ref=e158]: HPE Test Company Name for End User Compnay Name Srl
+                    - cell "Expiring soon" [ref=e159]
+                    - cell [ref=e161]:
+                      - time [ref=e162]: Nov 25, 2026
+                    - cell [ref=e163]:
+                      - button "More options for contract 123456789101112131415U04ABC" [ref=e164] [cursor=pointer]
+                  - row [ref=e165]:
+                    - cell "123456789101112131415U01 HPE Test Company Name for End User Company Name Srl" [ref=e166]:
+                      - button "123456789101112131415U01" [ref=e167] [cursor=pointer]
+                      - generic [ref=e168]: HPE Test Company Name for End User Company Name Srl
+                    - cell "Expired" [ref=e169]
+                    - cell [ref=e171]:
+                      - time [ref=e172]: Oct 15, 2026
+                    - cell [ref=e173]:
+                      - button "More options for contract 123456789101112131415U01" [ref=e174] [cursor=pointer]
+                  - row [ref=e175]:
+                    - cell "123456789101112131415U01 HPE Test Company Name for End User Company Name Srl" [ref=e176]:
+                      - button "123456789101112131415U01" [ref=e177] [cursor=pointer]
+                      - generic [ref=e178]: HPE Test Company Name for End User Company Name Srl
+                    - cell "Expired" [ref=e179]
+                    - cell [ref=e181]:
+                      - time [ref=e182]: Oct 15, 2026
+                    - cell [ref=e183]:
+                      - button "More options for contract 123456789101112131415U01" [ref=e184] [cursor=pointer]
+            - region "Invoicing" [ref=e185]:
+              - heading "Invoicing" [level=3] [ref=e187]
+              - search [ref=e188]:
+                - generic [ref=e189]: Search invoices
+                - searchbox "Search invoices" [ref=e190]
+              - table "Latest due invoices" [ref=e192]:
+                - caption [ref=e193]: Latest due invoices
+                - rowgroup [ref=e200]:
+                  - row [ref=e201]:
+                    - columnheader "Invoice" [ref=e202]
+                    - columnheader "Status" [ref=e203]
+                    - columnheader "Due date" [ref=e204]
+                    - columnheader "Amount" [ref=e205]
+                    - columnheader "Actions" [ref=e206]
+                - rowgroup [ref=e207]:
+                  - row [ref=e208]:
+                    - cell "INV-261005 Contract CT-2026-0184" [ref=e209]:
+                      - button "INV-261005" [ref=e210] [cursor=pointer]
+                      - generic [ref=e211]: Contract CT-2026-0184
+                    - cell "Past due" [ref=e212]
+                    - cell [ref=e214]:
+                      - time [ref=e215]: Due Oct 08, 2026
+                    - cell "USD 12,340.00" [ref=e216]
+                    - cell [ref=e217]:
+                      - button "Download invoice INV-261005" [ref=e218] [cursor=pointer]
+                  - row [ref=e219]:
+                    - cell "INV-261003 Contract CT-2026-0156" [ref=e220]:
+                      - button "INV-261003" [ref=e221] [cursor=pointer]
+                      - generic [ref=e222]: Contract CT-2026-0156
+                    - cell "Past due" [ref=e223]
+                    - cell [ref=e225]:
+                      - time [ref=e226]: Due Oct 10, 2026
+                    - cell "USD 18,780.00" [ref=e227]
+                    - cell [ref=e228]:
+                      - button "Download invoice INV-261003" [ref=e229] [cursor=pointer]
+                  - row [ref=e230]:
+                    - cell "INV-261012 Contract CT-2026-0185" [ref=e231]:
+                      - button "INV-261012" [ref=e232] [cursor=pointer]
+                      - generic [ref=e233]: Contract CT-2026-0185
+                    - cell "New" [ref=e234]
+                    - cell [ref=e236]:
+                      - time [ref=e237]: Due Oct 15, 2026
+                    - cell "USD 5,000.00" [ref=e238]
+                    - cell [ref=e239]:
+                      - button "Download invoice INV-261012" [ref=e240] [cursor=pointer]
+                  - row [ref=e241]:
+                    - cell "INV-261014 Contract CT-2026-0168" [ref=e242]:
+                      - button "INV-261014" [ref=e243] [cursor=pointer]
+                      - generic [ref=e244]: Contract CT-2026-0168
+                    - cell "New" [ref=e245]
+                    - cell [ref=e247]:
+                      - time [ref=e248]: Due Oct 20, 2026
+                    - cell "USD 3,500.00" [ref=e249]
+                    - cell [ref=e250]:
+                      - button "Download invoice INV-261014" [ref=e251] [cursor=pointer]
+        - region "Reporting" [ref=e252]:
+          - generic [ref=e253]:
+            - heading "Reporting" [level=3] [ref=e254]
+            - button "View all" [ref=e255] [cursor=pointer]
+          - list [ref=e256]:
+            - listitem [ref=e257]:
+              - button "Customer Contract Report" [ref=e258] [cursor=pointer]
+              - generic [ref=e259]: View and run
+            - listitem [ref=e260]:
+              - button "Asset Detail Report" [ref=e261] [cursor=pointer]
+              - generic [ref=e262]: View and run
+            - listitem [ref=e263]:
+              - button "Invoice History Report" [ref=e264] [cursor=pointer]
+              - generic [ref=e265]: View and run
+          - paragraph [ref=e266]: Reports run in the context of your selected accounts.
+    - complementary "Notifications" [ref=e268]:
+      - generic [ref=e269]:
+        - heading "Notifications" [level=2] [ref=e273]
+        - button "Close notifications" [ref=e274] [cursor=pointer]
+      - generic [ref=e277]:
+        - paragraph [ref=e278]: Notifications
+        - heading "You're all caught up" [level=3] [ref=e279]
+        - paragraph [ref=e280]: There are no new notifications in this static prototype.
+  - status [ref=e46]
+  - status [ref=e47]
+  - status [ref=e48]

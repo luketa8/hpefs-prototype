@@ -1010,7 +1010,7 @@ function updateDashboard() {
   const visibleLeases = leaseRows.filter(row => !row.hidden).length;
   const visibleInvoices = invoiceRows.filter(row => !row.hidden).length;
   const selectedInvoices = invoiceRows.filter(row => appliedAccountIds.has(row.dataset.accountId)).length;
-  document.querySelector('#lease-summary').textContent = `Ordered by most recent | Showing ${visibleLeases} of ${numberFormat.format(totals.active)} agreements`;
+  document.querySelector('#lease-summary').textContent = `Expired first | Showing ${visibleLeases} of ${numberFormat.format(totals.active)} agreements`;
   document.querySelector('#lease-empty').hidden = visibleLeases > 0;
   document.querySelector('#invoice-summary').textContent = `Ordered by due date | Showing ${visibleInvoices} of ${selectedInvoices} invoices`;
   document.querySelector('#invoice-empty').hidden = visibleInvoices > 0;

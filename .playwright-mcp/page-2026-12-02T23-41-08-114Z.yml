@@ -1,0 +1,50 @@
+- generic [active] [ref=f3e1]:
+  - link "Skip to main content" [ref=f3e3] [cursor=pointer]:
+    - /url: "#login-main"
+  - generic [ref=f3e4]:
+    - banner [ref=f3e5]:
+      - generic [ref=f3e6]:
+        - img "HPE" [ref=f3e7]
+        - paragraph [ref=f3e8]: Financial services
+    - main [ref=f3e9]:
+      - region "Welcome to HPE Financial Services Portal" [ref=f3e10]:
+        - generic [ref=f3e14]:
+          - heading "Welcome to HPE Financial Services Portal" [level=1] [ref=f3e15]:
+            - generic [ref=f3e16]: Welcome to HPE
+            - generic [ref=f3e17]: Financial Services Portal
+          - paragraph [ref=f3e18]: Make room for what comes next.
+          - paragraph [ref=f3e19]: Your HPE Financial Services experience, together in one place. Manage your business, stay informed and take action through one connected digital experience.
+      - region "Get started" [ref=f3e20]:
+        - generic [ref=f3e21]:
+          - heading "Get started" [level=2] [ref=f3e22]
+          - paragraph [ref=f3e23]: Continue to your portal.
+          - generic [ref=f3e24]:
+            - button "Sign in" [ref=f3e25] [cursor=pointer]
+            - generic [ref=f3e26]:
+              - button "Register" [ref=f3e27] [cursor=pointer]
+              - button "Request access" [ref=f3e28] [cursor=pointer]
+          - link "Help & FAQ" [ref=f3e29] [cursor=pointer]:
+            - /url: https://support.hpe.com/connect/s/
+          - generic [ref=f3e30]: Static prototype. Sign in opens the sample workspace; no authentication is performed.
+          - status [ref=f3e31]
+    - contentinfo [ref=f3e32]:
+      - paragraph [ref=f3e33]: © Copyright 2026 Hewlett Packard Enterprise Development LP
+      - navigation "Legal information" [ref=f3e34]:
+        - list [ref=f3e35]:
+          - listitem [ref=f3e36]:
+            - link "Privacy" [ref=f3e37] [cursor=pointer]:
+              - /url: https://www.hpe.com/us/en/legal/privacy.html
+          - listitem [ref=f3e38]:
+            - link "Terms of Use" [ref=f3e39] [cursor=pointer]:
+              - /url: https://www.hpe.com/us/en/about/legal/terms-of-use.html
+          - listitem [ref=f3e40]:
+            - link "Ad Choices & Cookies" [ref=f3e41] [cursor=pointer]:
+              - /url: https://www.hpe.com/us/en/legal/privacy.html#datacollection
+          - listitem [ref=f3e42]:
+            - link "Do not sell or share my information" [ref=f3e43] [cursor=pointer]:
+              - /url: https://www.hpe.com/us/en/privacy/personal-information.html
+          - listitem [ref=f3e44]:
+            - link "Sitemap" [ref=f3e45] [cursor=pointer]:
+              - /url: https://www.hpe.com/us/en/sitemap.html
+  - status [ref=f3e46]
+  - status [ref=f3e47]

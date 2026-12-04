@@ -1,0 +1,375 @@
+- generic [ref=f3e1]:
+  - link "Skip to main content" [ref=f3e3] [cursor=pointer]:
+    - /url: "#main-content"
+  - generic [ref=f3e48]:
+    - navigation "Primary navigation" [ref=f3e49]:
+      - button "Open navigation panel" [ref=f3e50] [cursor=pointer]
+      - generic [ref=f3e51]:
+        - link "Home" [ref=f3e52] [cursor=pointer]:
+          - /url: "#home"
+        - button "Contracts and documents, 2 notifications" [ref=f3e53] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f3e54]: "2"
+        - button "Invoices" [ref=f3e55] [cursor=pointer]
+        - button "Reports" [ref=f3e56] [cursor=pointer]
+        - button "Assets and requests" [ref=f3e57] [cursor=pointer]
+        - link "User maintenance" [ref=f3e58] [cursor=pointer]:
+          - /url: "#user-maintenance"
+        - link "Support" [ref=f3e59] [cursor=pointer]:
+          - /url: "#support"
+        - button "Administration" [ref=f3e60] [cursor=pointer]
+      - generic [ref=f3e61]:
+        - button "Open inbox" [ref=f3e62] [cursor=pointer]
+        - button "Dark theme" [ref=f3e63] [cursor=pointer]
+        - button "User menu" [ref=f3e64] [cursor=pointer]
+    - generic [ref=f3e65]:
+      - banner [ref=f3e66]:
+        - link "HPE Financial Services dashboard" [ref=f3e67] [cursor=pointer]:
+          - /url: "#main-content"
+          - img "HPE" [ref=f3e68]
+          - generic [ref=f3e69]: Financial Services
+        - generic [ref=f3e70]:
+          - search [ref=f3e71]:
+            - generic [ref=f3e72]: Search contracts, invoices, reports
+            - searchbox "Search contracts, invoices, reports" [ref=f3e73]
+          - button "All accounts | EUR" [ref=f3e74] [cursor=pointer]
+      - main "Good morning, Tina." [ref=f3e77]:
+        - generic [ref=f3e78]:
+          - generic [ref=f3e79]:
+            - heading "Good morning, Tina." [active] [level=1] [ref=f3e80]
+            - paragraph [ref=f3e81]: Your leasing overview across all selected accounts.
+          - button "Refresh" [ref=f3e82] [cursor=pointer]
+        - region "Your portfolio" [ref=f3e84]:
+          - heading "Your portfolio" [level=2] [ref=f3e85]
+          - generic [ref=f3e86]:
+            - article [ref=f3e87]:
+              - generic [ref=f3e89]:
+                - heading "Active contracts" [level=3] [ref=f3e90]
+                - paragraph [ref=f3e91]: All active agreements
+              - paragraph [ref=f3e92]: "184"
+            - article [ref=f3e93]:
+              - generic [ref=f3e95]:
+                - heading "Maturing contracts" [level=3] [ref=f3e96]
+                - paragraph [ref=f3e97]: Meturing in the next 140 days
+              - paragraph [ref=f3e98]: "16"
+            - article [ref=f3e99]:
+              - generic [ref=f3e101]:
+                - heading "Expired contracts" [level=3] [ref=f3e102]
+                - paragraph [ref=f3e103]: Past maturity with active assets
+              - paragraph [ref=f3e104]: "7"
+            - article [ref=f3e105]:
+              - generic [ref=f3e107]:
+                - heading "Past due" [level=3] [ref=f3e108]
+                - paragraph [ref=f3e109]: Outstanding due invoices
+              - paragraph [ref=f3e110]: USD 42,680.00
+        - region "Your workspace" [ref=f3e111]:
+          - generic [ref=f3e112]:
+            - heading "Your workspace" [level=2] [ref=f3e113]
+            - button "Manage widgets" [ref=f3e114] [cursor=pointer]
+          - generic [ref=f3e115]:
+            - region "Contracts and Documents" [ref=f3e116]:
+              - heading "Contracts and Documents" [level=3] [ref=f3e118]
+              - paragraph [ref=f3e119]: Ordered by most recent | Showing 5 of 184 agreements
+              - table "Five most recently booked contracts and their documents" [ref=f3e121]:
+                - caption [ref=f3e122]: Five most recently booked contracts and their documents
+                - rowgroup [ref=f3e123]:
+                  - row [ref=f3e124]:
+                    - columnheader "Contract and customer" [ref=f3e125]
+                    - columnheader "Contract dates" [ref=f3e126]
+                    - columnheader "Documents" [ref=f3e127]
+                - rowgroup [ref=f3e128]:
+                  - row [ref=f3e129]:
+                    - rowheader "FS-2026-01842 View contract details for FS-2026-01842 Northstar Manufacturing Ltd" [ref=f3e130]:
+                      - generic [ref=f3e131]:
+                        - button "FS-2026-01842" [ref=f3e132] [cursor=pointer]
+                        - button "View contract details for FS-2026-01842" [ref=f3e133] [cursor=pointer]
+                      - generic [ref=f3e134]: Northstar Manufacturing Ltd
+                    - cell [ref=f3e135]:
+                      - generic [ref=f3e136]:
+                        - time [ref=f3e137]: Oct 18, 2026
+                        - text: →
+                        - time [ref=f3e138]: Nov 17, 2029
+                    - cell [ref=f3e139]:
+                      - button "View documents" [ref=f3e140] [cursor=pointer]
+                  - row [ref=f3e141]:
+                    - rowheader "FS-2026-01839 View contract details for FS-2026-01839 Speyer GmbH" [ref=f3e142]:
+                      - generic [ref=f3e143]:
+                        - button "FS-2026-01839" [ref=f3e144] [cursor=pointer]
+                        - button "View contract details for FS-2026-01839" [ref=f3e145] [cursor=pointer]
+                      - generic [ref=f3e146]: Speyer GmbH
+                    - cell [ref=f3e147]:
+                      - generic [ref=f3e148]:
+                        - time [ref=f3e149]: Oct 18, 2026
+                        - text: →
+                        - time [ref=f3e150]: Nov 17, 2029
+                    - cell [ref=f3e151]:
+                      - button "View documents" [ref=f3e152] [cursor=pointer]
+                  - row [ref=f3e153]:
+                    - rowheader "FS-2026-01831 View contract details for FS-2026-01831 Northstar Manufacturing Ltd" [ref=f3e154]:
+                      - generic [ref=f3e155]:
+                        - button "FS-2026-01831" [ref=f3e156] [cursor=pointer]
+                        - button "View contract details for FS-2026-01831" [ref=f3e157] [cursor=pointer]
+                      - generic [ref=f3e158]: Northstar Manufacturing Ltd
+                    - cell [ref=f3e159]:
+                      - generic [ref=f3e160]:
+                        - time [ref=f3e161]: Oct 18, 2026
+                        - text: →
+                        - time [ref=f3e162]: Nov 11, 2029
+                    - cell [ref=f3e163]:
+                      - button "View documents" [ref=f3e164] [cursor=pointer]
+                  - row [ref=f3e165]:
+                    - rowheader "FS-2026-01824 View contract details for FS-2026-01824 Speyer GmbH" [ref=f3e166]:
+                      - generic [ref=f3e167]:
+                        - button "FS-2026-01824" [ref=f3e168] [cursor=pointer]
+                        - button "View contract details for FS-2026-01824" [ref=f3e169] [cursor=pointer]
+                      - generic [ref=f3e170]: Speyer GmbH
+                    - cell [ref=f3e171]:
+                      - generic [ref=f3e172]:
+                        - time [ref=f3e173]: Oct 18, 2026
+                        - text: →
+                        - time [ref=f3e174]: Nov 12, 2029
+                    - cell [ref=f3e175]:
+                      - button "View documents" [ref=f3e176] [cursor=pointer]
+                  - row [ref=f3e177]:
+                    - rowheader "FS-2026-01817 View contract details for FS-2026-01817 Speyer GmbH" [ref=f3e178]:
+                      - generic [ref=f3e179]:
+                        - button "FS-2026-01817" [ref=f3e180] [cursor=pointer]
+                        - button "View contract details for FS-2026-01817" [ref=f3e181] [cursor=pointer]
+                      - generic [ref=f3e182]: Speyer GmbH
+                    - cell [ref=f3e183]:
+                      - generic [ref=f3e184]:
+                        - time [ref=f3e185]: Oct 18, 2026
+                        - text: →
+                        - time [ref=f3e186]: Nov 21, 2029
+                    - cell [ref=f3e187]:
+                      - button "View documents" [ref=f3e188] [cursor=pointer]
+            - region "Leasing Asset Requests" [ref=f3e189]:
+              - heading "Leasing Asset Requests" [level=3] [ref=f3e191]
+              - generic "All asset requests by type" [ref=f3e192]:
+                - generic [ref=f3e193]: 4 Purchase
+                - generic [ref=f3e194]: 6 Extension
+                - generic [ref=f3e195]: 7 Collection
+              - generic [ref=f3e196]:
+                - heading "Last 5 Asset Requests" [level=4] [ref=f3e197]
+                - paragraph [ref=f3e198]: Ordered by most recently updated | Showing 5 of 24 requests
+              - table "Five most recently updated asset requests" [ref=f3e200]:
+                - caption [ref=f3e201]: Five most recently updated asset requests
+                - rowgroup [ref=f3e202]:
+                  - row [ref=f3e203]:
+                    - columnheader "Request and customer" [ref=f3e204]
+                    - columnheader "Type" [ref=f3e205]
+                    - columnheader "Last updated" [ref=f3e206]
+                    - columnheader "Status" [ref=f3e207]
+                - rowgroup [ref=f3e208]:
+                  - row [ref=f3e209]:
+                    - rowheader "Collection from warehouse Northstar Manufacturing Ltd" [ref=f3e210]:
+                      - button "Collection from warehouse" [ref=f3e211] [cursor=pointer]
+                      - generic [ref=f3e212]: Northstar Manufacturing Ltd
+                    - cell "Collection" [ref=f3e213]
+                    - cell [ref=f3e214]:
+                      - time [ref=f3e215]: Nov 18, 2026
+                    - cell "Closed" [ref=f3e216]
+                  - row [ref=f3e217]:
+                    - rowheader "Purchase for Germany Speyer GmbH" [ref=f3e218]:
+                      - button "Purchase for Germany" [ref=f3e219] [cursor=pointer]
+                      - generic [ref=f3e220]: Speyer GmbH
+                    - cell "Purchase" [ref=f3e221]
+                    - cell [ref=f3e222]:
+                      - time [ref=f3e223]: Nov 16, 2026
+                    - cell "New" [ref=f3e224]
+                  - row [ref=f3e225]:
+                    - rowheader "Extend office equipment Northstar Manufacturing Ltd" [ref=f3e226]:
+                      - button "Extend office equipment" [ref=f3e227] [cursor=pointer]
+                      - generic [ref=f3e228]: Northstar Manufacturing Ltd
+                    - cell "Extension" [ref=f3e229]
+                    - cell [ref=f3e230]:
+                      - time [ref=f3e231]: Nov 12, 2026
+                    - cell "In progress" [ref=f3e232]
+                  - row [ref=f3e233]:
+                    - rowheader "Collection from Berlin Speyer GmbH" [ref=f3e234]:
+                      - button "Collection from Berlin" [ref=f3e235] [cursor=pointer]
+                      - generic [ref=f3e236]: Speyer GmbH
+                    - cell "Collection" [ref=f3e237]
+                    - cell [ref=f3e238]:
+                      - time [ref=f3e239]: Nov 10, 2026
+                    - cell "Closed" [ref=f3e240]
+                  - row [ref=f3e241]:
+                    - rowheader "Extend warehouse lease Speyer GmbH" [ref=f3e242]:
+                      - button "Extend warehouse lease" [ref=f3e243] [cursor=pointer]
+                      - generic [ref=f3e244]: Speyer GmbH
+                    - cell "Extension" [ref=f3e245]
+                    - cell [ref=f3e246]:
+                      - time [ref=f3e247]: Nov 06, 2026
+                    - cell "In progress" [ref=f3e248]
+              - button "Submit an asset request" [ref=f3e249] [cursor=pointer]
+            - region "Upcoming End of Lease" [ref=f3e250]:
+              - heading "Upcoming End of Lease" [level=3] [ref=f3e252]
+              - paragraph [ref=f3e253]: Ordered by most recent | Showing 5 of 184 agreements
+              - table "Upcoming contract end-of-lease details" [ref=f3e255]:
+                - caption [ref=f3e256]: Upcoming contract end-of-lease details
+                - rowgroup [ref=f3e262]:
+                  - row [ref=f3e263]:
+                    - columnheader "Contract" [ref=f3e264]
+                    - columnheader "Status" [ref=f3e265]
+                    - columnheader "Maturity" [ref=f3e266]
+                    - columnheader "Actions" [ref=f3e267]
+                - rowgroup [ref=f3e268]:
+                  - row [ref=f3e269]:
+                    - cell "123456789101112131415U01 HPE Test Company Name for End User Company Name Srl" [ref=f3e270]:
+                      - button "123456789101112131415U01" [ref=f3e271] [cursor=pointer]
+                      - generic [ref=f3e272]: HPE Test Company Name for End User Company Name Srl
+                    - cell "Expiring soon" [ref=f3e273]
+                    - cell [ref=f3e275]:
+                      - time [ref=f3e276]: Nov 25, 2026
+                    - cell [ref=f3e277]:
+                      - button "More options for contract 123456789101112131415U01" [ref=f3e278] [cursor=pointer]
+                  - row [ref=f3e279]:
+                    - cell "123456789101112131415U01R1 ABC Test Test Test CC Compnay Test For Everyone Ltd" [ref=f3e280]:
+                      - button "123456789101112131415U01R1" [ref=f3e281] [cursor=pointer]
+                      - generic [ref=f3e282]: ABC Test Test Test CC Compnay Test For Everyone Ltd
+                    - cell "Expiring soon" [ref=f3e283]
+                    - cell [ref=f3e285]:
+                      - time [ref=f3e286]: Nov 25, 2026
+                    - cell [ref=f3e287]:
+                      - button "More options for contract 123456789101112131415U01R1" [ref=f3e288] [cursor=pointer]
+                  - row [ref=f3e289]:
+                    - cell "123456789101112131415U04ABC HPE Test Company Name for End User Compnay Name Srl" [ref=f3e290]:
+                      - button "123456789101112131415U04ABC" [ref=f3e291] [cursor=pointer]
+                      - generic [ref=f3e292]: HPE Test Company Name for End User Compnay Name Srl
+                    - cell "Expiring soon" [ref=f3e293]
+                    - cell [ref=f3e295]:
+                      - time [ref=f3e296]: Nov 25, 2026
+                    - cell [ref=f3e297]:
+                      - button "More options for contract 123456789101112131415U04ABC" [ref=f3e298] [cursor=pointer]
+                  - row [ref=f3e299]:
+                    - cell "123456789101112131415U01 HPE Test Company Name for End User Company Name Srl" [ref=f3e300]:
+                      - button "123456789101112131415U01" [ref=f3e301] [cursor=pointer]
+                      - generic [ref=f3e302]: HPE Test Company Name for End User Company Name Srl
+                    - cell "Expired" [ref=f3e303]
+                    - cell [ref=f3e305]:
+                      - time [ref=f3e306]: Oct 15, 2026
+                    - cell [ref=f3e307]:
+                      - button "More options for contract 123456789101112131415U01" [ref=f3e308] [cursor=pointer]
+                  - row [ref=f3e309]:
+                    - cell "123456789101112131415U01 HPE Test Company Name for End User Company Name Srl" [ref=f3e310]:
+                      - button "123456789101112131415U01" [ref=f3e311] [cursor=pointer]
+                      - generic [ref=f3e312]: HPE Test Company Name for End User Company Name Srl
+                    - cell "Expired" [ref=f3e313]
+                    - cell [ref=f3e315]:
+                      - time [ref=f3e316]: Oct 15, 2026
+                    - cell [ref=f3e317]:
+                      - button "More options for contract 123456789101112131415U01" [ref=f3e318] [cursor=pointer]
+            - region "Recent Support Cases" [ref=f3e319]:
+              - heading "Recent Support Cases" [level=3] [ref=f3e321]
+              - paragraph [ref=f3e322]: Your five most recently updated cases across all accounts.
+              - table "Recent support cases, ordered by last update" [ref=f3e324]:
+                - caption [ref=f3e325]: Recent support cases, ordered by last update
+                - rowgroup [ref=f3e326]:
+                  - row [ref=f3e327]:
+                    - columnheader "Case number" [ref=f3e328]
+                    - columnheader "Case title and customer account" [ref=f3e329]
+                    - columnheader "Status" [ref=f3e330]
+                    - columnheader "Last update" [ref=f3e331]
+                - rowgroup [ref=f3e332]:
+                  - row [ref=f3e333]:
+                    - rowheader "CS-10482" [ref=f3e334]:
+                      - button "CS-10482" [ref=f3e335] [cursor=pointer]
+                    - cell "Invoice payment not reflected Northstar Manufacturing" [ref=f3e336]:
+                      - generic [ref=f3e337]: Invoice payment not reflected
+                      - generic [ref=f3e338]: Northstar Manufacturing
+                    - cell "In Progress" [ref=f3e339]
+                    - cell [ref=f3e341]:
+                      - time [ref=f3e342]: 23 Nov 2026
+                  - row [ref=f3e343]:
+                    - rowheader "CS-10467" [ref=f3e344]:
+                      - button "CS-10467" [ref=f3e345] [cursor=pointer]
+                    - cell "Asset return collection request Contoso Retail Group" [ref=f3e346]:
+                      - generic [ref=f3e347]: Asset return collection request
+                      - generic [ref=f3e348]: Contoso Retail Group
+                    - cell "New" [ref=f3e349]
+                    - cell [ref=f3e351]:
+                      - time [ref=f3e352]: 22 Nov 2026
+                  - row [ref=f3e353]:
+                    - rowheader "CS-10451" [ref=f3e354]:
+                      - button "CS-10451" [ref=f3e355] [cursor=pointer]
+                    - cell "Unable to access contract documents Fabrikam Services" [ref=f3e356]:
+                      - generic [ref=f3e357]: Unable to access contract documents
+                      - generic [ref=f3e358]: Fabrikam Services
+                    - cell "Resolved" [ref=f3e359]
+                    - cell [ref=f3e361]:
+                      - time [ref=f3e362]: 21 Nov 2026
+                  - row [ref=f3e363]:
+                    - rowheader "CS-10433" [ref=f3e364]:
+                      - button "CS-10433" [ref=f3e365] [cursor=pointer]
+                    - cell "Update billing contact Speyer GmbH" [ref=f3e366]:
+                      - generic [ref=f3e367]: Update billing contact
+                      - generic [ref=f3e368]: Speyer GmbH
+                    - cell "Waiting on support" [ref=f3e369]
+                    - cell [ref=f3e371]:
+                      - time [ref=f3e372]: 20 Nov 2026
+                  - row [ref=f3e373]:
+                    - rowheader "CS-10398" [ref=f3e374]:
+                      - button "CS-10398" [ref=f3e375] [cursor=pointer]
+                    - cell "Early termination quote Adventure Works" [ref=f3e376]:
+                      - generic [ref=f3e377]: Early termination quote
+                      - generic [ref=f3e378]: Adventure Works
+                    - cell "Closed" [ref=f3e379]
+                    - cell [ref=f3e381]:
+                      - time [ref=f3e382]: 18 Nov 2026
+              - paragraph [ref=f3e383]: Includes closed cases when recently updated. Cancelled cases are not shown.
+            - region "Invoicing" [ref=f3e384]:
+              - heading "Invoicing" [level=3] [ref=f3e386]
+              - search [ref=f3e387]:
+                - generic [ref=f3e388]: Search invoices
+                - searchbox "Search invoices" [ref=f3e389]
+              - table "Latest due invoices" [ref=f3e391]:
+                - caption [ref=f3e392]: Latest due invoices
+                - rowgroup [ref=f3e399]:
+                  - row [ref=f3e400]:
+                    - columnheader "Invoice" [ref=f3e401]
+                    - columnheader "Status" [ref=f3e402]
+                    - columnheader "Due date" [ref=f3e403]
+                    - columnheader "Amount" [ref=f3e404]
+                    - columnheader "Actions" [ref=f3e405]
+                - rowgroup [ref=f3e406]:
+                  - row [ref=f3e407]:
+                    - cell "INV-261005 Contract CT-2026-0184" [ref=f3e408]:
+                      - button "INV-261005" [ref=f3e409] [cursor=pointer]
+                      - generic [ref=f3e410]: Contract CT-2026-0184
+                    - cell "Past due" [ref=f3e411]
+                    - cell [ref=f3e413]:
+                      - time [ref=f3e414]: Due Oct 08, 2026
+                    - cell "USD 12,340.00" [ref=f3e415]
+                    - cell [ref=f3e416]:
+                      - button "Download invoice INV-261005" [ref=f3e417] [cursor=pointer]
+                  - row [ref=f3e418]:
+                    - cell "INV-261003 Contract CT-2026-0156" [ref=f3e419]:
+                      - button "INV-261003" [ref=f3e420] [cursor=pointer]
+                      - generic [ref=f3e421]: Contract CT-2026-0156
+                    - cell "Past due" [ref=f3e422]
+                    - cell [ref=f3e424]:
+                      - time [ref=f3e425]: Due Oct 10, 2026
+                    - cell "USD 18,780.00" [ref=f3e426]
+                    - cell [ref=f3e427]:
+                      - button "Download invoice INV-261003" [ref=f3e428] [cursor=pointer]
+                  - row [ref=f3e429]:
+                    - cell "INV-261012 Contract CT-2026-0185" [ref=f3e430]:
+                      - button "INV-261012" [ref=f3e431] [cursor=pointer]
+                      - generic [ref=f3e432]: Contract CT-2026-0185
+                    - cell "New" [ref=f3e433]
+                    - cell [ref=f3e435]:
+                      - time [ref=f3e436]: Due Oct 15, 2026
+                    - cell "USD 5,000.00" [ref=f3e437]
+                    - cell [ref=f3e438]:
+                      - button "Download invoice INV-261012" [ref=f3e439] [cursor=pointer]
+                  - row [ref=f3e440]:
+                    - cell "INV-261014 Contract CT-2026-0168" [ref=f3e441]:
+                      - button "INV-261014" [ref=f3e442] [cursor=pointer]
+                      - generic [ref=f3e443]: Contract CT-2026-0168
+                    - cell "New" [ref=f3e444]
+                    - cell [ref=f3e446]:
+                      - time [ref=f3e447]: Due Oct 20, 2026
+                    - cell "USD 3,500.00" [ref=f3e448]
+                    - cell [ref=f3e449]:
+                      - button "Download invoice INV-261014" [ref=f3e450] [cursor=pointer]
+  - status [ref=f3e46]
+  - status [ref=f3e47]

@@ -1466,6 +1466,24 @@ test('sign-in fades in the dashboard unless reduced motion is requested', async 
   }
 });
 
+test('Financial Services branding and expired-first lease order persist across account selection', async () => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  await page.goto(url);
+  assert.equal(await page.locator('.login-brand-name').textContent(), 'Financial Services');
+  await openShell(page);
+  assert.equal(await page.locator('.dashboard-brand span').textContent(), 'Financial Services');
+  const statuses = () => page.locator('#lease-rows tr:visible .contract-status').allTextContents();
+  assert.deepEqual(await statuses(), ['Expired', 'Expired', 'Expiring soon', 'Expiring soon', 'Expiring soon']);
+  await page.locator('#account-selector-trigger').click();
+  await page.locator('#clear-account-selection').click();
+  await page.locator('#account-checkbox-561957912').check();
+  await page.locator('#account-checkbox-561957914').check();
+  await page.locator('#apply-account-selection').click();
+  assert.deepEqual(await statuses(), ['Expired', 'Expiring soon']);
+  assert.equal(await page.locator('#lease-summary').textContent(), 'Expired first | Showing 2 of 78 agreements');
+  await page.close();
+});
+
 test('account selection updates metrics and composes with invoice search', async () => {
   const page = await browser.newPage();
   await page.goto(url);
@@ -1497,7 +1515,7 @@ test('account selection updates metrics and composes with invoice search', async
   assert.match(await page.locator('#support-summary').textContent(), /Showing 2 of 2 recent cases for selected accounts/);
   assert.match(await page.locator('#request-summary').textContent(), /Showing 2 of 2 requests/);
   assert.match(await page.locator('#contracts-summary').textContent(), /Showing 2 of 88 agreements/);
-  assert.equal(await page.locator('#lease-summary').textContent(), 'Ordered by most recent | Showing 2 of 88 agreements');
+  assert.equal(await page.locator('#lease-summary').textContent(), 'Expired first | Showing 2 of 88 agreements');
   await page.waitForFunction(() => document.querySelector('#account-notification-announcement').textContent.includes('Dashboard figures and records updated.'));
   await page.locator('#account-notification-close').click();
   assert.equal(await page.evaluate(() => document.activeElement.id), 'account-selector-trigger');
