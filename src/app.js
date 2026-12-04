@@ -6,6 +6,7 @@ const loginView = document.querySelector('#login-view');
 const skipLink = document.querySelector('.skip-link');
 const loginNotice = document.querySelector('#login-notice');
 const loginVideo = document.querySelector('#login-video');
+const loginVisual = document.querySelector('.login-visual');
 const reducedMotionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 const nav = document.querySelector('#local-nav');
 const navTitle = document.querySelector('#nav-title');
@@ -107,9 +108,8 @@ let navOpen = true;
 let panelVisible = true;
 let widgetManagerOpen = false;
 const panelTransitions = new Map();
-let loginVideoTimeout;
+let loginVideoAttempt = 0;
 let accountNotificationFrame;
-let loginVideoHasPlayed = false;
 let lastNavigationTrigger = navToggle;
 let appliedAccountIds = new Set(accounts.map(account => account.id));
 let draftAccountIds = new Set(appliedAccountIds);
@@ -165,45 +165,43 @@ function updateDashboardAssets(theme) {
 }
 
 function playLoginVideo() {
-  if (reducedMotionPreference.matches || loginVideoHasPlayed) {
-    loginVideo.autoplay = false;
-    loginVideo.pause();
-    loginVideo.hidden = reducedMotionPreference.matches;
+  if (reducedMotionPreference.matches || loginView.hidden) {
+    stopLoginVideo();
     return;
   }
+  const attempt = ++loginVideoAttempt;
+  loginVisual.classList.remove('login-visual--video-failed');
   loginVideo.hidden = false;
   loginVideo.preload = 'auto';
   loginVideo.autoplay = true;
-  loginVideo.play().then(() => {
-    if (loginView.hidden || reducedMotionPreference.matches) {
-      stopLoginVideo();
-      return;
-    }
-    loginVideoHasPlayed = true;
-    loginVideoTimeout = window.setTimeout(() => {
-      loginVideo.pause();
-      loginVideo.autoplay = false;
-    }, 5000);
-  }).catch(error => {
-    loginVideo.autoplay = false;
-    loginVideo.hidden = true;
-    if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') {
-      console.error('Unable to play the decorative login video.', error);
-    }
+  loginVideo.loop = true;
+  loginVideo.play().catch(error => {
+    if (attempt !== loginVideoAttempt) return;
+    console.error('Unable to play the decorative login video.', error);
+    stopLoginVideo();
+    loginVisual.classList.add('login-visual--video-failed');
   });
 }
 
 function stopLoginVideo() {
-  window.clearTimeout(loginVideoTimeout);
+  loginVideoAttempt++;
   loginVideo.pause();
   loginVideo.autoplay = false;
+  loginVideo.loop = false;
   loginVideo.hidden = true;
 }
 
+loginVideo.addEventListener('error', () => {
+  if (loginVideo.hidden || reducedMotionPreference.matches || loginView.hidden) return;
+  console.error('Unable to load the decorative login video.', loginVideo.error);
+  stopLoginVideo();
+  loginVisual.classList.add('login-visual--video-failed');
+});
+
 reducedMotionPreference.addEventListener('change', () => {
   if (reducedMotionPreference.matches) {
-    loginVideoHasPlayed = true;
     stopLoginVideo();
+    loginVisual.classList.remove('login-visual--video-failed');
   } else playLoginVideo();
 });
 playLoginVideo();

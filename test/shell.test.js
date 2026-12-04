@@ -928,7 +928,7 @@ test('Figma login is the initial screen and matches the desktop frame geometry',
   assert.deepEqual(result.logo.box, { x: 48, y: 48, width: 105, height: 30 });
   assert.deepEqual({ width: result.logo.width, height: result.logo.height, source: result.logo.source }, { width: 105, height: 30, source: '/assets/hpe-logo.svg' });
   assert.deepEqual(result.visual, { x: 48, y: 143, width: 744, height: 688 });
-  assert.deepEqual(result.video, { paused: false, muted: true, loop: false, playsInline: true, autoplay: true, width: 744, height: 688, source: '/assets/hpefs-login-video.mp4' });
+  assert.deepEqual(result.video, { paused: false, muted: true, loop: true, playsInline: true, autoplay: true, width: 744, height: 688, source: '/assets/hpefs-login-video.mp4' });
   assert.deepEqual(result.main, { x: 48, y: 102, width: 1344, height: 770 });
   assert.deepEqual(result.gateway, { x: 840, y: 102, width: 552, height: 770 });
   assert.deepEqual(result.loginActions, { x: 916, y: 353, width: 400, height: 268 });
@@ -1931,7 +1931,7 @@ test('account selector filters drafts and shows an in-flow full-width notificati
   await context.close();
 });
 
-test('login uses only video, retains its paused frame and respects reduced motion', async () => {
+test('login video loops continuously and respects reduced motion', async () => {
   const rangeResponse = await fetch(`${url}/assets/hpefs-login-video.mp4`, { headers: { Range: 'bytes=0-1023' } });
   assert.equal(rangeResponse.status, 206);
   assert.match(rangeResponse.headers.get('content-range'), /^bytes 0-1023\/\d+$/);
@@ -1944,10 +1944,16 @@ test('login uses only video, retains its paused frame and respects reduced motio
   });
   await page.goto(url);
   assert.equal(await page.evaluate(() => document.activeElement === document.body), true);
-  await page.waitForFunction(() => !document.querySelector('#login-video').paused, null, { timeout: 10000 });
+  await page.waitForFunction(() => !document.querySelector('#login-video').paused && document.querySelector('#login-video').readyState >= 2, null, { timeout: 10000 });
   assert.equal(await page.locator('#video-toggle').count(), 0);
-  assert.equal(await page.locator('#login-video').evaluate(video => video.loop), false);
-  await page.waitForFunction(() => document.querySelector('#login-video').paused, null, { timeout: 8000 });
+  assert.equal(await page.locator('#login-video').evaluate(video => video.loop), true);
+  await page.waitForTimeout(5500);
+  assert.equal(await page.locator('#login-video').evaluate(video => !video.paused && video.loop), true);
+  await page.locator('#login-video').evaluate(video => { video.currentTime = video.duration - 0.3; });
+  await page.waitForFunction(() => {
+    const video = document.querySelector('#login-video');
+    return !video.paused && video.currentTime < video.duration - 1;
+  }, null, { timeout: 10000 });
   assert.equal(await page.locator('#login-video').isVisible(), true);
   assert.equal(await page.locator('#login-video').evaluate(video => video.currentTime > 0 && video.readyState >= 2), true);
   assert.equal(await page.locator('#login-video').getAttribute('poster'), null);
@@ -1963,15 +1969,39 @@ test('login uses only video, retains its paused frame and respects reduced motio
   const reducedState = await reducedPage.evaluate(() => ({
     paused: document.querySelector('#login-video').paused,
     autoplay: document.querySelector('#login-video').autoplay,
+    loop: document.querySelector('#login-video').loop,
     videoDisplay: getComputedStyle(document.querySelector('#login-video')).display,
     controlCount: document.querySelectorAll('#video-toggle').length,
   }));
-  assert.deepEqual(reducedState, { paused: true, autoplay: false, videoDisplay: 'none', controlCount: 0 });
+  assert.deepEqual(reducedState, { paused: true, autoplay: false, loop: false, videoDisplay: 'none', controlCount: 0 });
   await reducedPage.emulateMedia({ reducedMotion: 'no-preference' });
-  await reducedPage.waitForFunction(() => !document.querySelector('#login-video').paused, null, { timeout: 10000 });
+  await reducedPage.waitForFunction(() => !document.querySelector('#login-video').paused && document.querySelector('#login-video').loop, null, { timeout: 10000 });
   await reducedPage.emulateMedia({ reducedMotion: 'reduce' });
-  await reducedPage.waitForFunction(() => document.querySelector('#login-video').paused);
+  await reducedPage.waitForFunction(() => document.querySelector('#login-video').paused && !document.querySelector('#login-video').loop);
   await reducedContext.close();
+});
+
+test('login video failures display the still-image fallback', async () => {
+  for (const failure of ['network', 'play']) {
+    const page = await browser.newPage({ reducedMotion: 'no-preference' });
+    if (failure === 'network') {
+      await page.route('**/assets/hpefs-login-video.mp4', route => route.abort());
+    } else {
+      await page.addInitScript(() => {
+        HTMLMediaElement.prototype.play = function () {
+          return Promise.reject(new DOMException('Playback blocked', 'NotAllowedError'));
+        };
+      });
+    }
+    await page.goto(url);
+    await page.locator('.login-visual--video-failed').waitFor();
+    assert.equal(await page.locator('#login-video').isHidden(), true, failure);
+    const background = await page.locator('.login-visual').evaluate(element => getComputedStyle(element).backgroundImage);
+    assert.match(background, /hpefs-login-photo\.png/, failure);
+    assert.equal(await page.locator('#login-heading').isVisible(), true, failure);
+    assert.equal(await page.locator('#video-toggle').count(), 0, failure);
+    await page.close();
+  }
 });
 
 test('skip link and panel controls work from the keyboard', async () => {
