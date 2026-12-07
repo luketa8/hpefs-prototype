@@ -137,7 +137,7 @@
       </div>
       <div class="user-menu-popover" id="user-menu-popover" popover role="menu" aria-label="User menu">
         <button type="button" role="menuitem" tabindex="-1" autofocus data-prototype-message="Profile viewing is not available in this static prototype."><span class="user-menu-icon user-menu-icon--profile" aria-hidden="true"></span>View profile</button>
-        <button type="button" role="menuitem" tabindex="-1" data-prototype-message="Switching users is not available in this static prototype."><span class="user-menu-icon user-menu-icon--switch" aria-hidden="true"></span>Switch user</button>
+        <button type="button" role="menuitem" tabindex="-1" data-prototype-message="Switching profiles is not available in this static prototype."><span class="user-menu-icon user-menu-icon--switch" aria-hidden="true"></span>Switch profile</button>
         <button type="button" role="menuitem" tabindex="-1" id="sign-out"><span class="user-menu-icon user-menu-icon--sign-out" aria-hidden="true"></span>Sign out</button>
       </div>
     </nav>
@@ -305,6 +305,9 @@
                 </table>
               </div>
               <p class="widget-summary" id="support-empty" hidden>No recent cases match the current account selection and search.</p>
+              <div class="support-action">
+                <button class="dashboard-primary-button support-new" type="button" data-prototype-message="Starting a new case is not available in this static prototype."><img src="./assets/dashboard/widgets/new-support-case.svg" alt="">Create a new Support case</button>
+              </div>
             </section>
 
             <section class="workspace-card leasing-card" id="widget-leasing" data-widget-card data-widget-id="leasing" aria-labelledby="leasing-heading">
@@ -313,7 +316,7 @@
                 <span class="dashboard-icon kpi-link-icon widget-arrow" aria-hidden="true"></span>
               </div>
               <div class="request-totals" aria-label="All asset requests by type">
-                <button type="button" data-legacy-screen="purchase-requests" data-request-type="Purchase" aria-label="1 Purchase request">1 Purchase</button><span data-request-type="Extension">2 Extension</span><span data-request-type="Collection">2 Collection</span>
+                <button type="button" data-legacy-screen="purchase-requests" data-request-type="Purchase" aria-label="1 Purchase request">Purchase (1)</button><span data-request-type="Extension">Extension (2)</span><span data-request-type="Collection">Collection (2)</span>
               </div>
               <div class="request-list-heading">
                 <h4>Last 5 Asset Requests</h4>
@@ -333,7 +336,7 @@
                 </table>
               </div>
               <p class="widget-summary" id="request-empty" hidden>No recent requests match the current account selection and search.</p>
-              <button class="dashboard-primary-button request-submit" type="button" data-prototype-message="Submitting an asset request is not available in this static prototype.">Submit an asset request</button>
+              <button class="dashboard-primary-button request-submit" type="button" data-prototype-message="Submitting an asset request is not available in this static prototype."><img src="./assets/cases/new-case.svg" alt="">Submit an asset request</button>
             </section>
 
             <section class="workspace-card contracts-card" id="widget-contracts" data-widget-card data-widget-id="contracts" aria-labelledby="contracts-heading">

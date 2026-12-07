@@ -1182,7 +1182,7 @@ function updateDashboard() {
   for (const control of document.querySelectorAll('.request-totals [data-request-type]')) {
     const type = control.dataset.requestType;
     const count = selectedRequests.filter(row => row.dataset.requestType === type).length;
-    control.textContent = `${count} ${type}`;
+    control.textContent = `${type} (${count})`;
     if (control.matches('button')) {
       control.setAttribute('aria-label', `${count} ${type} ${count === 1 ? 'request' : 'requests'}`);
     }

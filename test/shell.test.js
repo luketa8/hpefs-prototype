@@ -49,17 +49,11 @@ test('workspace card primary actions align to the right at desktop and mobile wi
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   await page.goto(url);
   await openShell(page);
-  await page.locator('#widget-support').evaluate(card => {
-    const button = document.createElement('button');
-    button.className = 'dashboard-primary-button';
-    button.textContent = 'Test action';
-    card.append(button);
-  });
   for (const width of [1440, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const selector of ['#widget-leasing .request-submit', '#widget-support > .dashboard-primary-button']) {
+    for (const selector of ['#widget-leasing .request-submit', '#widget-support .support-new']) {
       const geometry = await page.locator(selector).evaluate(button => {
-        const card = button.parentElement;
+        const card = button.closest('.workspace-card');
         const cardRect = card.getBoundingClientRect();
         const buttonRect = button.getBoundingClientRect();
         const paddingRight = parseFloat(getComputedStyle(card).paddingRight);
@@ -68,6 +62,30 @@ test('workspace card primary actions align to the right at desktop and mobile wi
       assert.ok(Math.abs(geometry.buttonRight - geometry.contentRight) < 1, `${selector} at ${width}px`);
       assert.ok(geometry.buttonLeft >= geometry.contentLeft - 1, `${selector} fits at ${width}px`);
     }
+  }
+  await page.close();
+});
+
+test('widget actions show the request icon and announce unavailable case creation', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  await page.goto(url);
+  await openShell(page);
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+    for (const [selector, size] of [['#widget-leasing .request-submit img', 16], ['#widget-support .support-new img', 14]]) {
+      const icon = await page.locator(selector).evaluate(image => ({
+        loaded: image.complete && image.naturalWidth > 0 && image.naturalHeight > 0,
+        naturalSize: [image.naturalWidth, image.naturalHeight],
+        size: [image.getBoundingClientRect().width, image.getBoundingClientRect().height],
+        alt: image.alt,
+        filter: getComputedStyle(image).filter,
+      }));
+      assert.deepEqual(icon, { loaded: true, naturalSize: [size, size], size: [size, size], alt: '', filter: theme === 'dark' ? 'invert(1)' : 'none' });
+    }
+    const button = page.locator('#widget-support .support-new');
+    await button.focus();
+    await page.keyboard.press('Enter');
+    assert.match(await page.locator('#dashboard-status').textContent(), /Starting a new case is not available/);
   }
   await page.close();
 });
@@ -171,11 +189,11 @@ test('avatar User menu supports keyboard navigation, placeholders and light dism
   await trigger.focus();
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelector('#user-menu').getAttribute('aria-expanded') === 'true');
-  assert.deepEqual(await menu.getByRole('menuitem').allTextContents(), ['View profile', 'Switch user', 'Sign out']);
+  assert.deepEqual(await menu.getByRole('menuitem').allTextContents(), ['View profile', 'Switch profile', 'Sign out']);
   const focused = () => page.evaluate(() => document.activeElement.textContent.trim());
   assert.equal(await focused(), 'View profile');
   await page.keyboard.press('ArrowDown');
-  assert.equal(await focused(), 'Switch user');
+  assert.equal(await focused(), 'Switch profile');
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
   assert.equal(await focused(), 'Sign out');
@@ -200,8 +218,8 @@ test('avatar User menu supports keyboard navigation, placeholders and light dism
   assert.match(await page.locator('#dashboard-status').textContent(), /Profile viewing is not available/);
   assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
   await trigger.click();
-  await page.getByRole('menuitem', { name: 'Switch user' }).click();
-  assert.match(await page.locator('#dashboard-status').textContent(), /Switching users is not available/);
+  await page.getByRole('menuitem', { name: 'Switch profile' }).click();
+  assert.match(await page.locator('#dashboard-status').textContent(), /Switching profiles is not available/);
   assert.equal(await page.locator('#shell').isVisible(), true);
   await trigger.click();
   await page.locator('#main-heading').click();
@@ -391,17 +409,17 @@ test('User menu sign out returns from My Cases to login and protects unsaved wid
   await page.close();
 });
 
-test('User menu stays on screen and uses exact 24px HPE SVGs in both themes and on mobile', async () => {
+test('User menu stays on screen and uses Figma geometry and icons in both themes and on mobile', async () => {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto(url);
   await openShell(page);
-  assert.deepEqual(await page.evaluate(async () => Promise.all(['profile', 'switch-user', 'sign-out'].map(async name => {
+  assert.deepEqual(await page.evaluate(async () => Promise.all(['profile-16', 'switch-profile-16', 'sign-out-16'].map(async name => {
     const image = new Image();
     image.src = `./assets/dashboard/user-menu/${name}.svg`;
     await image.decode();
     return [image.naturalWidth, image.naturalHeight];
-  }))), [[24, 24], [24, 24], [24, 24]]);
+  }))), [[16, 16], [16, 16], [16, 16]]);
   for (const theme of ['light', 'dark']) {
     if (theme === 'dark') {
       await page.locator('#theme-toggle').click();
@@ -414,7 +432,7 @@ test('User menu stays on screen and uses exact 24px HPE SVGs in both themes and 
       const geometry = await page.locator('#user-menu-popover').evaluate(menu => {
         const rect = menu.getBoundingClientRect();
         return {
-          left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom,
+          left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height,
           icons: [...menu.querySelectorAll('.user-menu-icon')].map(icon => {
             const box = icon.getBoundingClientRect();
             return { width: box.width, height: box.height, asset: getComputedStyle(icon).maskImage };
@@ -422,10 +440,11 @@ test('User menu stays on screen and uses exact 24px HPE SVGs in both themes and 
         };
       });
       assert.ok(geometry.left >= 8 && geometry.top >= 8 && geometry.right <= width - 8 && geometry.bottom <= 592, `${theme}, ${width}px`);
+      assert.deepEqual([geometry.width, geometry.height], [164, 108]);
       assert.equal(geometry.icons.length, 3);
       for (const [index, icon] of geometry.icons.entries()) {
-        assert.deepEqual([icon.width, icon.height], [24, 24]);
-        assert.ok(icon.asset.endsWith(`/assets/dashboard/user-menu/${['profile', 'switch-user', 'sign-out'][index]}.svg")`));
+        assert.deepEqual([icon.width, icon.height], [16, 16]);
+        assert.ok(icon.asset.endsWith(`/assets/dashboard/user-menu/${['profile-16', 'switch-profile-16', 'sign-out-16'][index]}.svg")`));
       }
       assert.deepEqual((await new AxeBuilder({ page }).include('#user-menu-popover').analyze()).violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), [], `${theme}, ${width}px`);
       await page.keyboard.press('Escape');
@@ -1606,6 +1625,7 @@ test('account selection updates metrics and composes with invoice search', async
   );
   assert.deepEqual(await values(), ['184', '16', '7', 'USD 42,680.00']);
   assert.deepEqual(await widgetRows(), [5, 4, 5, 5, 5]);
+  assert.deepEqual(await page.locator('.request-totals > *').allTextContents(), ['Purchase (1)', 'Extension (2)', 'Collection (2)']);
   assert.equal(await page.locator('#invoice-summary').textContent(), 'Ordered by due date | Showing 4 of 4 invoices');
   assert.deepEqual(await page.locator('#invoice-rows td:first-child > span').allTextContents(), ['CT-2026-0184', 'CT-2026-0156', 'CT-2026-0185', 'CT-2026-0168']);
 
@@ -1623,7 +1643,7 @@ test('account selection updates metrics and composes with invoice search', async
   assert.equal(await page.locator('#invoice-rows tr:visible').count(), 2);
   assert.equal(await page.locator('#invoice-summary').textContent(), 'Ordered by due date | Showing 2 of 2 invoices');
   assert.deepEqual(await widgetRows(), [2, 2, 5, 2, 2]);
-  assert.deepEqual(await page.locator('.request-totals > *').allTextContents(), ['0 Purchase', '1 Extension', '1 Collection']);
+  assert.deepEqual(await page.locator('.request-totals > *').allTextContents(), ['Purchase (0)', 'Extension (1)', 'Collection (1)']);
   assert.match(await page.locator('#support-summary').textContent(), /Showing 5 of 5 recent cases for your contacts/);
   assert.match(await page.locator('#request-summary').textContent(), /Showing 2 of 2 requests/);
   assert.match(await page.locator('#contracts-summary').textContent(), /Showing 2 of 88 agreements/);
@@ -1652,7 +1672,7 @@ test('account selection updates metrics and composes with invoice search', async
   for (const id of ['request-empty', 'contracts-empty']) {
     assert.equal(await page.locator(`#${id}`).isVisible(), true);
   }
-  assert.deepEqual(await page.locator('.request-totals > *').allTextContents(), ['0 Purchase', '0 Extension', '0 Collection']);
+  assert.deepEqual(await page.locator('.request-totals > *').allTextContents(), ['Purchase (0)', 'Extension (0)', 'Collection (0)']);
   await trigger.click();
   await page.locator('#select-all-accounts').click();
   await page.locator('#cancel-account-selection').click();
@@ -1675,7 +1695,7 @@ test('account selection updates metrics and composes with invoice search', async
   await page.locator('#account-checkbox-561957916').check();
   await page.locator('#apply-account-selection').click();
   assert.deepEqual(await widgetRows(), [0, 0, 5, 2, 2]);
-  assert.deepEqual(await page.locator('.request-totals > *').allTextContents(), ['1 Purchase', '0 Extension', '1 Collection']);
+  assert.deepEqual(await page.locator('.request-totals > *').allTextContents(), ['Purchase (1)', 'Extension (0)', 'Collection (1)']);
   const visibleAccountIds = await page.locator('.workspace-grid tbody:not(#support-rows) tr:visible')
     .evaluateAll(rows => [...new Set(rows.map(row => row.dataset.accountId))]);
   assert.deepEqual(visibleAccountIds, ['561957916']);

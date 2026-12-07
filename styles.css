@@ -510,6 +510,8 @@ h1, h2, h3 { font-weight: 500; }
 .dashboard-secondary-button .dashboard-icon { width: 14px; height: 14px; }
 .dashboard-primary-button { background: var(--dashboard-text); color: var(--dashboard-surface); }
 .dashboard-primary-button:hover { opacity: .88; }
+.dashboard-primary-button > img { display: block; flex: none; }
+html[data-theme="dark"] .workspace-card .dashboard-primary-button > img { filter: invert(1); }
 .portfolio-section, .workspace-section { container-type: inline-size; display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 .kpi-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 @container (min-width: 784px) {
@@ -666,20 +668,21 @@ html[data-theme="dark"] .cases-content img { filter: invert(1); }
 .case-status { display: inline-flex; align-items: center; gap: 6px; white-space: normal; overflow-wrap: anywhere; }
 .support-table .case-title, .support-table .case-account, .support-table time { overflow-wrap: anywhere; }
 .case-status .dashboard-icon { width: 12px; height: 12px; }
+.support-action { display: flex; justify-content: flex-end; padding-top: 20px; }
+.support-action .dashboard-primary-button { max-width: 100%; white-space: normal; }
 .request-totals { display: flex; gap: 16px; margin: 20px 0 24px; }
 .request-totals span, .request-totals button { flex: 1 1 0; padding: 4px 13px; border: 0; border-radius: 999px; background: rgb(0 0 0 / 4%); color: var(--dashboard-text); font-size: 14px; font-weight: 500; line-height: 20px; text-align: center; white-space: nowrap; }
 .request-totals button:hover { background: var(--dashboard-active); }
 .lease-actions-popover { position: fixed; inset: auto; margin: 0; width: 180px; padding: 8px; border: 1px solid var(--dashboard-border); border-radius: 8px; background: var(--dashboard-surface); color: var(--dashboard-text); box-shadow: 0 4px 16px rgb(0 0 0 / 16%); }
 .lease-actions-popover button { display: block; width: 100%; padding: 8px 12px; border: 0; border-radius: 4px; background: transparent; text-align: left; }
 .lease-actions-popover button:hover { background: var(--dashboard-active); }
-.user-menu-popover { position: fixed; inset: auto; margin: 0; width: 224px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 8px; border: 1px solid var(--dashboard-border); border-radius: 12px; background: var(--dashboard-surface); color: var(--dashboard-text); box-shadow: 0 4px 16px rgb(0 0 0 / 16%); }
-.user-menu-popover button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 6px; background: transparent; color: inherit; font-size: 16px; line-height: 24px; text-align: left; }
+.user-menu-popover { position: fixed; inset: auto; margin: 0; width: 164px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 0; border: 0; border-radius: 6px; background: var(--dashboard-surface); color: var(--dashboard-text); box-shadow: 0 6px 12px rgb(0 0 0 / 12%); }
+.user-menu-popover button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 36px; padding: 5px 19px; border: 1px solid transparent; border-radius: 9999px; background: transparent; color: inherit; font-size: 16px; line-height: 24px; text-align: left; white-space: nowrap; }
 .user-menu-popover button:hover { background: var(--dashboard-active); }
-.user-menu-popover #sign-out { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--dashboard-border); border-top-left-radius: 0; border-top-right-radius: 0; }
-.user-menu-icon { display: block; flex: none; width: 24px; height: 24px; background: currentColor; mask-position: center; mask-size: 24px 24px; mask-repeat: no-repeat; }
-.user-menu-icon--profile { mask-image: url("./assets/dashboard/user-menu/profile.svg"); }
-.user-menu-icon--switch { mask-image: url("./assets/dashboard/user-menu/switch-user.svg"); }
-.user-menu-icon--sign-out { mask-image: url("./assets/dashboard/user-menu/sign-out.svg"); }
+.user-menu-icon { display: block; flex: none; width: 16px; height: 16px; background: currentColor; mask-position: center; mask-size: 16px 16px; mask-repeat: no-repeat; }
+.user-menu-icon--profile { mask-image: url("./assets/dashboard/user-menu/profile-16.svg"); }
+.user-menu-icon--switch { mask-image: url("./assets/dashboard/user-menu/switch-profile-16.svg"); }
+.user-menu-icon--sign-out { mask-image: url("./assets/dashboard/user-menu/sign-out-16.svg"); }
 @media (forced-colors: active) {
   .user-menu-icon { forced-color-adjust: none; background: ButtonText; }
 }
@@ -723,7 +726,7 @@ html[data-theme="dark"] .cases-content img { filter: invert(1); }
     outline-offset: 2px;
     background: var(--dashboard-active);
   }
-  #shell [data-prototype-message]:not(.cases-new):hover,
+  #shell [data-prototype-message]:not(.cases-new):not(.support-new):hover,
   .user-menu-popover [data-prototype-message]:hover,
   .lease-actions-popover [data-prototype-message]:hover {
     cursor: not-allowed;
