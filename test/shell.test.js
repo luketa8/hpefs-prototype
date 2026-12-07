@@ -2248,21 +2248,17 @@ test('contract status displays its icon before its text', async () => {
   await page.close();
 });
 
-test('My Cases uses 42px rows and contract status typography', async () => {
+test('My Cases uses 42px rows and preserves status typography', async () => {
   const page = await browser.newPage({ viewport: { width: 3200, height: 960 }, reducedMotion: 'reduce' });
   await page.goto(url);
   await openShell(page);
-  const contractTypography = await page.locator('.contract-status').first().evaluate(element => {
-    const style = getComputedStyle(element);
-    return [style.fontSize, style.lineHeight, style.fontWeight];
-  });
   await page.locator('.dashboard-rail [data-page="support"]').click();
   assert.deepEqual(await page.locator('#cases-rows tr').evaluateAll(rows => rows.map(row => row.getBoundingClientRect().height)), Array(10).fill(42));
   assert.equal(await page.locator('.cases-table thead tr').evaluate(row => row.getBoundingClientRect().height), 42);
   assert.deepEqual(await page.locator('#cases-rows td:nth-child(4)').first().evaluate(element => {
     const style = getComputedStyle(element);
     return [style.fontSize, style.lineHeight, style.fontWeight];
-  }), contractTypography);
+  }), ['16px', '24px', '400']);
   await page.locator('#cases-rows tr').first().locator('td:nth-child(2)').evaluate(element => {
     element.textContent = 'A long support case title '.repeat(30);
   });
@@ -2270,37 +2266,61 @@ test('My Cases uses 42px rows and contract status typography', async () => {
   await page.close();
 });
 
-test('Upcoming End of Lease spacing follows the Figma card rhythm', async () => {
+test('widget tables use consistent spacing and typography across desktop and narrow layouts', async () => {
   const page = await browser.newPage({ viewport: { width: 3200, height: 960 } });
   await page.goto(url);
   await openShell(page);
 
-  const spacing = await page.evaluate(() => {
-    const card = document.querySelector('#widget-upcoming');
-    const heading = card.querySelector('.widget-heading');
-    const summary = card.querySelector('#lease-summary');
-    const table = card.querySelector('.table-scroll');
-    const rows = [...card.querySelectorAll('#lease-rows tr')];
-    const firstAccount = rows[0].querySelector('td:first-child > span');
+  const tables = await page.evaluate(() => [...document.querySelectorAll('.workspace-card table')].map(table => {
+    const row = table.tBodies[0].rows[0];
+    const cell = row.cells[0];
+    const secondary = row.querySelector('.case-account') || cell.querySelector(':scope > span');
+    const primary = secondary.closest('td, th').querySelector('.table-link, .case-title');
+    const secondaryStyle = getComputedStyle(secondary);
+    const cellStyle = getComputedStyle(cell);
     return {
-      cardMinHeight: getComputedStyle(card).minHeight,
-      contentGap: getComputedStyle(card).rowGap,
-      headingSummaryGap: summary.getBoundingClientRect().top - heading.getBoundingClientRect().bottom,
-      summaryTableGap: table.getBoundingClientRect().top - summary.getBoundingClientRect().bottom,
-      rowHeight: rows[0].getBoundingClientRect().height,
-      rowGap: rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().bottom,
-      accountFontSize: getComputedStyle(firstAccount).fontSize,
-      accountLineHeight: getComputedStyle(firstAccount).lineHeight,
+      id: table.closest('.workspace-card').id,
+      paddingTop: cellStyle.paddingTop,
+      paddingBottom: cellStyle.paddingBottom,
+      fontSize: cellStyle.fontSize,
+      lineHeight: cellStyle.lineHeight,
+      secondarySize: secondaryStyle.fontSize,
+      secondaryLineHeight: secondaryStyle.lineHeight,
+      textGap: secondary.getBoundingClientRect().top + parseFloat(secondaryStyle.paddingTop) - primary.getBoundingClientRect().bottom,
+    };
+  }));
+  assert.equal(tables.length, 5);
+  for (const table of tables) {
+    assert.deepEqual(
+      { paddingTop: table.paddingTop, paddingBottom: table.paddingBottom, fontSize: table.fontSize, lineHeight: table.lineHeight, secondarySize: table.secondarySize, secondaryLineHeight: table.secondaryLineHeight, textGap: table.textGap },
+      { paddingTop: '12px', paddingBottom: '12px', fontSize: '14px', lineHeight: '20px', secondarySize: '12px', secondaryLineHeight: '16px', textGap: 4 },
+      table.id,
+    );
+  }
+  const statuses = await page.locator('.contract-status, .invoice-status').evaluateAll(elements => elements.map(element => {
+    const style = getComputedStyle(element);
+    return [style.fontSize, style.lineHeight];
+  }));
+  assert.ok(statuses.length > 0);
+  for (const status of statuses) assert.deepEqual(status, ['14px', '20px']);
+
+  await page.setViewportSize({ width: 320, height: 960 });
+  const narrow = await page.evaluate(() => {
+    const stackedRows = [...document.querySelectorAll('.dashboard-table tbody tr')].filter(row => row.getBoundingClientRect().height > 0);
+    return {
+      pageFits: document.documentElement.scrollWidth <= innerWidth,
+      rows: stackedRows.map(row => ({
+        padding: getComputedStyle(row).paddingBlock,
+        cellPadding: getComputedStyle(row.cells[0]).paddingBlock,
+        secondarySize: getComputedStyle(row.cells[0].querySelector(':scope > span')).fontSize,
+      })),
     };
   });
-  assert.equal(spacing.cardMinHeight, '416px');
-  assert.equal(spacing.contentGap, '24px');
-  assert.equal(spacing.headingSummaryGap, 24);
-  assert.equal(spacing.summaryTableGap, 24);
-  assert.ok(spacing.rowHeight >= 45 && spacing.rowHeight <= 50);
-  assert.equal(spacing.rowGap, 4);
-  assert.equal(spacing.accountFontSize, '14px');
-  assert.equal(spacing.accountLineHeight, '20px');
+  assert.equal(narrow.pageFits, true);
+  assert.ok(narrow.rows.length > 0);
+  for (const row of narrow.rows) {
+    assert.deepEqual(row, { padding: '12px', cellPadding: '0px', secondarySize: '12px' });
+  }
   await page.close();
 });
 

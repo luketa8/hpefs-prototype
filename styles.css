@@ -618,7 +618,6 @@ html[data-theme="dark"] .cases-content img { filter: invert(1); }
 .lease-table col:nth-child(2) { width: 23%; }
 .lease-table col:nth-child(3) { width: 20%; }
 .lease-table col:nth-child(4) { width: 8%; }
-.lease-table { border-collapse: separate; border-spacing: 0 4px; }
 .invoice-table col:nth-child(1) { width: 32%; }
 .invoice-table col:nth-child(2) { width: 22%; }
 .invoice-table col:nth-child(3) { width: 21%; }
@@ -626,22 +625,19 @@ html[data-theme="dark"] .cases-content img { filter: invert(1); }
 .invoice-table col:nth-child(5) { width: 6%; }
 .dashboard-table tbody tr { border-bottom: 1px solid var(--dashboard-border); }
 .dashboard-table tbody tr:last-child { border-bottom: 0; }
-.dashboard-table td { min-width: 0; padding: 5px 4px; font-size: 12px; line-height: 16px; vertical-align: middle; }
+.dashboard-table td, .dashboard-table th[scope="row"] { min-width: 0; padding: 12px 8px; border-bottom: 1px solid var(--dashboard-border); font-size: 14px; line-height: 20px; vertical-align: middle; }
 .dashboard-table td:first-child { padding-left: 0; }
 .dashboard-table td:last-child { padding-right: 0; }
-.dashboard-table th[scope="row"] { min-width: 0; padding: 5px 4px; font-weight: 400; text-align: left; vertical-align: middle; }
+.dashboard-table th[scope="row"] { font-weight: 400; text-align: left; }
 .dashboard-table th[scope="row"]:first-child { padding-left: 0; }
 .dashboard-table th[scope="row"]:last-child { padding-right: 0; }
-.lease-card .dashboard-table td, .lease-card .dashboard-table th[scope="row"] { padding-block: 2px; }
-.lease-card .lease-table td:first-child > span { margin-top: 4px; font-size: 14px; line-height: 20px; }
-.lease-table tbody tr:not(:last-child) > td { border-bottom: 1px solid var(--dashboard-border); }
-.lease-table tbody tr:last-child > td { border-bottom: 0; }
+.dashboard-table tbody tr:last-child > * { border-bottom: 0; }
 .dashboard-table td:nth-child(3), .invoice-table td:nth-child(4) { white-space: nowrap; }
 .invoice-table td:nth-child(4) { text-align: right; }
-.dashboard-table td:first-child > span, .dashboard-table th[scope="row"] > span { display: block; overflow: hidden; color: var(--dashboard-body); font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard-table td:first-child > span, .dashboard-table th[scope="row"] > span { display: block; overflow: hidden; padding-top: 4px; color: var(--dashboard-body); font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
 .table-link { display: block; max-width: 100%; overflow: hidden; padding: 0; border: 0; background: transparent; color: var(--dashboard-anchor); font-size: 14px; font-weight: 500; line-height: 20px; text-align: left; text-decoration: underline; text-underline-offset: 1px; text-overflow: ellipsis; white-space: nowrap; }
 .table-link:hover, .report-link:hover { text-decoration-thickness: 2px; }
-.contract-status, .invoice-status { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; line-height: 24px; white-space: nowrap; }
+.contract-status, .invoice-status { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; line-height: 20px; white-space: nowrap; }
 .status-icon { width: 12px; height: 12px; }
 .row-action { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 5px; border: 0; border-radius: 999px; background: transparent; color: var(--dashboard-text); }
 .row-action .dashboard-icon { width: 14px; height: 14px; }
@@ -655,14 +651,14 @@ html[data-theme="dark"] .cases-content img { filter: invert(1); }
 .detail-table th[scope="row"] { width: 245px; padding-left: 0; }
 .detail-table tbody tr:last-child > * { border-bottom: 0; }
 .detail-table .table-link { font-size: 14px; line-height: 20px; }
-.detail-table .case-account { display: block; color: var(--dashboard-body); font-size: 12px; line-height: 16px; }
+.detail-table .case-account { display: block; padding-top: 4px; color: var(--dashboard-body); font-size: 12px; line-height: 16px; }
 .support-table { min-width: 0; table-layout: fixed; }
 .support-table thead { position: static; width: auto; height: auto; padding: 0 0 8px; margin: 0; overflow: visible; clip: auto; border: 0; white-space: normal; }
 .support-table thead tr { border-bottom: 1px solid var(--dashboard-border); }
 .support-table thead th { padding: 0 8px 8px; color: var(--dashboard-body); font-size: 12px; font-weight: 400; line-height: 16px; text-align: left; overflow-wrap: anywhere; }
 .support-table thead th:first-child, .support-table tbody th:first-child { width: auto; padding-left: 0; }
 .support-table thead th:last-child { padding-right: 0; }
-.support-table tbody th[scope="row"], .support-table tbody td { padding: 14px 8px; border-bottom: 1px solid var(--dashboard-border); }
+.support-table tbody th[scope="row"], .support-table tbody td { padding: 12px 8px; border-bottom: 1px solid var(--dashboard-border); }
 .support-table tbody tr:last-child > * { border-bottom: 0; }
 .support-table tbody td:first-of-type { white-space: normal; }
 .support-table .case-title { display: block; color: var(--dashboard-text); font-size: 14px; font-weight: 500; line-height: 20px; }
@@ -670,7 +666,6 @@ html[data-theme="dark"] .cases-content img { filter: invert(1); }
 .case-status { display: inline-flex; align-items: center; gap: 6px; white-space: normal; overflow-wrap: anywhere; }
 .support-table .case-title, .support-table .case-account, .support-table time { overflow-wrap: anywhere; }
 .case-status .dashboard-icon { width: 12px; height: 12px; }
-.widget-footnote { margin: 16px 0 0; color: var(--dashboard-body); font-size: 12px; line-height: 16px; }
 .request-totals { display: flex; gap: 16px; margin: 20px 0 24px; }
 .request-totals span, .request-totals button { flex: 1 1 0; padding: 4px 13px; border: 0; border-radius: 999px; background: rgb(0 0 0 / 4%); color: var(--dashboard-text); font-size: 14px; font-weight: 500; line-height: 20px; text-align: center; white-space: nowrap; }
 .request-totals button:hover { background: var(--dashboard-active); }
@@ -701,13 +696,14 @@ html[data-theme="dark"] .cases-content img { filter: invert(1); }
 .request-table td:nth-child(3) { width: 112px; white-space: nowrap; }
 .request-table td:nth-child(4) { width: 92px; }
 .request-submit { margin-top: 20px; }
+.lease-card > .request-submit { margin-inline-start: auto; }
 .contracts-scroll-hint { display: none; margin: -12px 0 12px; color: var(--dashboard-body); font-size: 12px; line-height: 16px; }
 .contract-documents-table { min-width: 400px; table-layout: auto; }
 .contract-documents-table th[scope="row"] { width: auto; }
 .contract-documents-table td:nth-child(2) { white-space: normal; }
 .contract-documents-table td:last-child { width: 152px; }
 .contract-documents-table .table-link { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
-.contract-documents-table .case-account { overflow-wrap: anywhere; }
+.contract-documents-table .case-account { padding-top: 0; overflow-wrap: anywhere; }
 .contract-identifier { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .contract-details-button { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 6px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
 .contract-details-button img { display: block; width: 14px; height: 14px; }
@@ -1111,7 +1107,7 @@ html[data-theme="dark"] .request-totals span, html[data-theme="dark"] .request-t
 @container (max-width: 576px) {
   .dashboard-table, .dashboard-table tbody, .dashboard-table tr, .dashboard-table td { display: block; width: 100%; }
   .dashboard-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 12px 0; }
-  .dashboard-table td { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0; text-align: right; white-space: normal; }
+  .dashboard-table td { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0; border: 0; text-align: right; white-space: normal; }
   .dashboard-table th[scope="row"] { display: block; width: 100%; padding: 0; }
   .dashboard-table td::before { content: attr(data-label); color: var(--dashboard-muted); font-size: 12px; line-height: 16px; text-align: left; }
   .dashboard-table td:first-child, .dashboard-table th[scope="row"] { display: block; grid-column: 1 / -1; text-align: left; }
