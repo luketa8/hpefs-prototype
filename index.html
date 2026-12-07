@@ -155,8 +155,8 @@
         </a>
         <div class="dashboard-header-controls">
           <button class="account-selector" id="account-selector-trigger" type="button" aria-controls="account-selector-dialog" aria-expanded="false" aria-haspopup="dialog">
-            <span id="account-selector-label">My Accounts</span>
-            <img class="dashboard-icon" data-theme-asset="account-chevron" src="./assets/dashboard/light/account-chevron.svg" alt="">
+            <span id="account-selector-label">My Accounts (34)</span>
+            <img class="dashboard-icon" src="./assets/dashboard/account-selector/chevron-down.svg" alt="">
           </button>
         </div>
       </header>
@@ -549,7 +549,7 @@
     <div class="account-selector__header">
       <div class="account-selector__heading">
         <h2 id="accounts-title">My Accounts</h2>
-        <p>Customer view</p>
+        <p>Customer view &middot; 950 authorized accounts</p>
       </div>
       <button class="account-selector__close" id="account-selector-close" type="button" aria-label="Close account selector">
         <img src="./assets/dashboard/account-selector/close.svg" alt="">
@@ -561,16 +561,17 @@
       <input id="account-search" type="search" aria-controls="account-options" placeholder="Search name, country or number" autocomplete="off">
     </div>
     <div class="account-selector__summary">
-      <p id="account-selection-count"><strong id="account-selection-selected-count">6</strong><span> of 6 selected</span></p>
+      <p id="account-selection-count"><strong id="account-selection-selected-count">34</strong><span> of 950 selected</span></p>
       <div class="account-selector__bulk-actions">
-        <button class="account-selector__text-button" id="select-all-accounts" type="button">Select all</button>
-        <button class="account-selector__text-button" id="clear-account-selection" type="button">Clear</button>
+        <button class="account-selector__text-button" id="select-all-accounts" type="button">Select all 950</button>
+        <button class="account-selector__text-button" id="clear-account-selection" type="button">Clear all</button>
       </div>
     </div>
-    <fieldset class="account-selector__list" aria-describedby="account-selection-count">
+    <fieldset class="account-selector__list" aria-describedby="account-selection-count" tabindex="0">
       <legend class="sr-only">Accounts</legend>
-      <ul id="account-options"></ul>
+      <div id="account-options"></div>
     </fieldset>
+    <p class="sr-only" id="account-selector-status" role="status"></p>
     <div class="account-selector__footer">
       <button class="account-selector__text-button" id="cancel-account-selection" type="button">Cancel</button>
       <button class="account-selector__apply" id="apply-account-selection" type="button">Apply selection</button>

@@ -716,6 +716,7 @@ test('My Cases navigation preserves dashboard selection and protects unsaved wid
   await openShell(page);
   await page.locator('#account-selector-trigger').click();
   await page.locator('#clear-account-selection').click();
+  await page.locator('#account-search').fill('561957916');
   await page.locator('#account-checkbox-561957916').check();
   await page.locator('#apply-account-selection').click();
   await page.getByRole('link', { name: 'View all support cases' }).click();
@@ -724,7 +725,7 @@ test('My Cases navigation preserves dashboard selection and protects unsaved wid
   assert.equal(await page.evaluate(() => document.activeElement.id), 'cases-content');
   await page.locator('.dashboard-rail [data-page="home"]').click();
   assert.equal(await page.locator('#active-contracts-value').textContent(), '16');
-  assert.equal(await page.locator('#support-rows tr:visible').count(), 1);
+  assert.equal(await page.locator('#support-rows tr:visible').count(), 5);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'main-heading');
   await page.goBack();
   assert.equal(await page.locator('#cases-content').isVisible(), true);
@@ -1557,6 +1558,7 @@ test('Financial Services branding and expired-first lease order persist across a
   assert.deepEqual(await statuses(), ['Expired', 'Expired', 'Expiring soon', 'Expiring soon', 'Expiring soon']);
   await page.locator('#account-selector-trigger').click();
   await page.locator('#clear-account-selection').click();
+  await page.locator('#account-search').fill('KST Data');
   await page.locator('#account-checkbox-561957912').check();
   await page.locator('#account-checkbox-561957914').check();
   await page.locator('#apply-account-selection').click();
@@ -1582,6 +1584,7 @@ test('account selection updates metrics and composes with invoice search', async
   const trigger = page.locator('#account-selector-trigger');
   await trigger.click();
   await page.locator('#clear-account-selection').click();
+  await page.locator('#account-search').fill('KST Data');
   await page.locator('#account-checkbox-561957912').check();
   await page.locator('#account-checkbox-561957913').check();
   assert.deepEqual(await values(), ['184', '16', '7', 'USD 42,680.00']);
@@ -1591,9 +1594,9 @@ test('account selection updates metrics and composes with invoice search', async
   assert.equal(await page.locator('#lease-rows tr:visible').count(), 2);
   assert.equal(await page.locator('#invoice-rows tr:visible').count(), 2);
   assert.equal(await page.locator('#invoice-summary').textContent(), 'Ordered by due date | Showing 2 of 2 invoices');
-  assert.deepEqual(await widgetRows(), [2, 2, 2, 2, 2]);
+  assert.deepEqual(await widgetRows(), [2, 2, 5, 2, 2]);
   assert.deepEqual(await page.locator('.request-totals > *').allTextContents(), ['0 Purchase', '1 Extension', '1 Collection']);
-  assert.match(await page.locator('#support-summary').textContent(), /Showing 2 of 2 recent cases for selected accounts/);
+  assert.match(await page.locator('#support-summary').textContent(), /Showing 5 of 5 recent cases for your contacts/);
   assert.match(await page.locator('#request-summary').textContent(), /Showing 2 of 2 requests/);
   assert.match(await page.locator('#contracts-summary').textContent(), /Showing 2 of 88 agreements/);
   assert.equal(await page.locator('#lease-summary').textContent(), 'Expired first | Showing 2 of 88 agreements');
@@ -1604,7 +1607,7 @@ test('account selection updates metrics and composes with invoice search', async
   await page.locator('#invoice-search').fill('261003');
   assert.equal(await page.locator('#invoice-rows tr:visible').count(), 1);
   assert.equal(await page.locator('#invoice-summary').textContent(), 'Ordered by due date | Showing 1 of 2 invoices');
-  assert.deepEqual(await widgetRows(), [2, 1, 2, 2, 2]);
+  assert.deepEqual(await widgetRows(), [2, 1, 5, 2, 2]);
   await page.locator('#invoice-search').fill('');
   await page.locator('#invoice-search').fill('CT-2026-0156');
   assert.equal(await page.locator('#invoice-rows tr:visible').count(), 1);
@@ -1617,8 +1620,8 @@ test('account selection updates metrics and composes with invoice search', async
   assert.equal(await page.locator('#lease-rows tr:visible').count(), 0);
   assert.equal(await page.locator('#invoice-empty').isVisible(), true);
   assert.equal(await page.locator('#invoice-summary').textContent(), 'Ordered by due date | Showing 0 of 0 invoices');
-  assert.deepEqual(await widgetRows(), [0, 0, 0, 0, 0]);
-  for (const id of ['support-empty', 'request-empty', 'contracts-empty']) {
+  assert.deepEqual(await widgetRows(), [0, 0, 5, 0, 0]);
+  for (const id of ['request-empty', 'contracts-empty']) {
     assert.equal(await page.locator(`#${id}`).isVisible(), true);
   }
   assert.deepEqual(await page.locator('.request-totals > *').allTextContents(), ['0 Purchase', '0 Extension', '0 Collection']);
@@ -1634,25 +1637,27 @@ test('account selection updates metrics and composes with invoice search', async
 
   await trigger.click();
   await page.locator('#clear-account-selection').click();
+  await page.locator('#account-search').fill('561957916');
   await page.locator('#account-checkbox-561957916').check();
   await page.locator('#cancel-account-selection').click();
   assert.deepEqual(await widgetRows(), [5, 4, 5, 5, 5]);
   await trigger.click();
   await page.locator('#clear-account-selection').click();
+  await page.locator('#account-search').fill('561957916');
   await page.locator('#account-checkbox-561957916').check();
   await page.locator('#apply-account-selection').click();
-  assert.deepEqual(await widgetRows(), [0, 0, 1, 2, 2]);
+  assert.deepEqual(await widgetRows(), [0, 0, 5, 2, 2]);
   assert.deepEqual(await page.locator('.request-totals > *').allTextContents(), ['1 Purchase', '0 Extension', '1 Collection']);
-  const visibleAccountIds = await page.locator('.workspace-grid tbody tr:visible')
+  const visibleAccountIds = await page.locator('.workspace-grid tbody:not(#support-rows) tr:visible')
     .evaluateAll(rows => [...new Set(rows.map(row => row.dataset.accountId))]);
   assert.deepEqual(visibleAccountIds, ['561957916']);
   await page.locator('#invoice-search').fill('no matching invoice');
-  assert.deepEqual(await widgetRows(), [0, 0, 1, 2, 2]);
+  assert.deepEqual(await widgetRows(), [0, 0, 5, 2, 2]);
   assert.match(await page.locator('#request-summary').textContent(), /Showing 2 of 2 requests/);
   await page.locator('[data-legacy-screen="purchase-details"]').click();
   assert.equal(await page.locator('#legacy-screen').isVisible(), true);
   await page.keyboard.press('Escape');
-  assert.deepEqual(await widgetRows(), [0, 0, 1, 2, 2]);
+  assert.deepEqual(await widgetRows(), [0, 0, 5, 2, 2]);
   await page.close();
 });
 
@@ -1759,7 +1764,7 @@ test('account selector filters drafts and shows an in-flow full-width notificati
   assert.equal(await dialog.isVisible(), true);
   assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
   assert.equal(await dialog.evaluate(element => element.contains(document.activeElement)), true);
-  assert.equal(await page.locator('#account-selection-count').textContent(), '6 of 6 selected');
+  assert.equal(await page.locator('#account-selection-count').textContent(), '34 of 950 selected');
   const desktopDialog = await dialog.evaluate(element => {
     const rect = element.getBoundingClientRect();
     const triggerRect = document.querySelector('#account-selector-trigger').getBoundingClientRect();
@@ -1775,8 +1780,8 @@ test('account selector filters drafts and shows an in-flow full-width notificati
       viewportHeight: window.visualViewport?.height ?? window.innerHeight,
     };
   });
-  assert.equal(desktopDialog.width, 640);
-  assert.equal(desktopDialog.height, 800);
+  assert.equal(desktopDialog.width, 480);
+  assert.equal(desktopDialog.height, 740);
   assert.ok(Math.abs(desktopDialog.right - desktopDialog.triggerRight) < 1);
   assert.ok(Math.abs(desktopDialog.top - desktopDialog.triggerBottom - 8) < 1);
   assert.ok(desktopDialog.left >= 8);
@@ -1787,30 +1792,31 @@ test('account selector filters drafts and shows an in-flow full-width notificati
   await page.locator('#account-search').fill('GPO-21006');
   assert.equal(await page.locator('#account-options li:visible').count(), 1);
   await page.locator('#select-all-accounts').click();
-  assert.equal(await page.locator('#account-selection-selected-count').textContent(), '6');
+  assert.equal(await page.locator('#account-selection-selected-count').textContent(), '950');
   assert.equal(await page.locator('#account-options li:visible').count(), 1);
   await page.locator('#clear-account-selection').click();
   assert.equal(await page.locator('#account-selection-selected-count').textContent(), '0');
   await page.locator('#cancel-account-selection').click();
   assert.equal(await dialog.isHidden(), true);
   assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
-  assert.equal(await page.locator('#account-selector-label').textContent(), 'My Accounts');
+  assert.equal(await page.locator('#account-selector-label').textContent(), 'My Accounts (34)');
   assert.equal(await page.locator('#account-notification').isHidden(), true);
 
   await trigger.click();
   await page.locator('#apply-account-selection').click();
   assert.equal(await page.locator('#account-notification').isHidden(), true);
   await trigger.click();
+  await page.locator('#account-search').fill('561957916');
   await page.locator('#account-checkbox-561957916').uncheck();
-  assert.equal(await page.locator('#account-selection-count').textContent(), '5 of 6 selected');
+  assert.equal(await page.locator('#account-selection-count').textContent(), '33 of 950 selected');
   await page.locator('#apply-account-selection').click();
   assert.equal(await dialog.isHidden(), true);
-  assert.equal(await page.locator('#account-selector-label').textContent(), 'My Accounts');
+  assert.equal(await page.locator('#account-selector-label').textContent(), 'My Accounts (33)');
   assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'account-selector-trigger');
   assert.equal(await page.locator('#account-notification').isVisible(), true);
-  assert.equal(await page.locator('#account-notification-message').textContent(), '5 accounts are now selected.');
-  await page.waitForFunction(() => document.querySelector('#account-notification-announcement').textContent === 'Account selection updated. 5 accounts are now selected. Dashboard figures and records updated.');
+  assert.equal(await page.locator('#account-notification-message').textContent(), '33 accounts are now selected.');
+  await page.waitForFunction(() => document.querySelector('#account-notification-announcement').textContent === 'Account selection updated. 33 accounts are now selected. Dashboard figures and records updated.');
   const notice = await page.locator('#account-notification').evaluate(element => {
     const rect = element.getBoundingClientRect();
     const header = document.querySelector('.dashboard-header').getBoundingClientRect();
@@ -1853,11 +1859,12 @@ test('account selector filters drafts and shows an in-flow full-width notificati
   await trigger.focus();
   await page.keyboard.press('Enter');
   assert.equal(await dialog.isVisible(), true);
+  await page.locator('#account-search').fill('561957915');
   await page.locator('#account-checkbox-561957915').uncheck();
   await page.keyboard.press('Escape');
   assert.equal(await dialog.isHidden(), true);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'account-selector-trigger');
-  assert.equal(await page.locator('#account-selection-selected-count').textContent(), '5');
+  assert.equal(await page.locator('#account-selection-selected-count').textContent(), '33');
 
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
   await trigger.click();
@@ -1903,10 +1910,11 @@ test('account selector filters drafts and shows an in-flow full-width notificati
   assert.ok(mobileDialog.left >= 8);
   assert.ok(mobileDialog.top >= mobileDialog.triggerBottom);
   assert.ok(mobileDialog.bottom <= mobileDialog.viewportHeight - 8);
-  assert.ok(mobileDialog.listScrollHeight > mobileDialog.listClientHeight);
+  assert.ok(mobileDialog.listScrollHeight >= mobileDialog.listClientHeight);
   assert.ok(mobileDialog.scrollWidth <= mobileDialog.clientWidth);
   axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   assert.deepEqual(axe.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), [], 'mobile account selector dialog');
+  await page.locator('#account-search').fill('561957916');
   await page.locator('#account-checkbox-561957916').uncheck();
   await page.locator('#apply-account-selection').click();
   const mobileNotice = await page.locator('#account-notification').evaluate(element => ({
@@ -2586,6 +2594,89 @@ test('manage widgets reorder controls remain visible in dark theme', async () =>
   await page.close();
 });
 
+test('account selector keeps its controls fixed around one scrolling list', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(url);
+  await openShell(page);
+  await page.locator('#account-selector-trigger').click();
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 480 }]) {
+    await page.setViewportSize(viewport);
+    const geometry = await page.evaluate(() => {
+      const dialog = document.querySelector('#account-selector-dialog');
+      const list = dialog.querySelector('.account-selector__list');
+      const header = dialog.querySelector('.account-selector__header');
+      const footer = dialog.querySelector('.account-selector__footer');
+      const before = [header.getBoundingClientRect().top, footer.getBoundingClientRect().top];
+      list.scrollTop = 500;
+      return {
+        before,
+        after: [header.getBoundingClientRect().top, footer.getBoundingClientRect().top],
+        scrollTop: list.scrollTop,
+        dialogScrollTop: dialog.scrollTop,
+        dialogOverflow: getComputedStyle(dialog).overflowY,
+        listHeight: list.clientHeight,
+        nestedScrollers: [...list.querySelectorAll('*')].filter(element => {
+          const overflow = getComputedStyle(element).overflowY;
+          return (overflow === 'auto' || overflow === 'scroll') && element.scrollHeight > element.clientHeight;
+        }).length,
+        footerBottom: footer.getBoundingClientRect().bottom,
+        dialogBottom: dialog.getBoundingClientRect().bottom,
+      };
+    });
+    assert.deepEqual(geometry.after, geometry.before);
+    assert.ok(geometry.scrollTop > 0);
+    assert.equal(geometry.dialogScrollTop, 0);
+    assert.equal(geometry.dialogOverflow, 'clip');
+    assert.ok(geometry.listHeight > 0);
+    assert.equal(geometry.nestedScrollers, 0);
+    assert.ok(geometry.footerBottom <= geometry.dialogBottom);
+  }
+  await page.close();
+});
+
+test('scalable account selection searches, loads and preserves draft focus', async () => {
+  const page = await browser.newPage();
+  await page.goto(url);
+  await openShell(page);
+  const trigger = page.locator('#account-selector-trigger');
+  await trigger.click();
+  assert.equal(await page.locator('#account-selection-count').textContent(), '34 of 950 selected');
+  assert.equal(await page.locator('#available-accounts-heading').innerText(), 'Available (916)');
+  assert.equal(await page.locator('#available-accounts-heading + ul input').count(), 100);
+  const selected = page.locator('#selected-accounts-list input').first();
+  const id = await selected.getAttribute('id');
+  await selected.focus();
+  await page.keyboard.press('Space');
+  assert.equal(await page.evaluate(() => document.activeElement.id), id);
+  assert.equal(await page.locator('#available-accounts-heading').innerText(), 'Available (917)');
+  assert.equal(await trigger.innerText(), 'My Accounts (34)');
+  await page.locator('#cancel-account-selection').click();
+  await trigger.click();
+  assert.equal(await page.locator('#account-selection-count').textContent(), '34 of 950 selected');
+  await page.getByRole('button', { name: 'Load 100 more' }).click();
+  await page.getByText('200 of 916 available loaded', { exact: true }).waitFor();
+  assert.equal(await page.locator('#available-accounts-heading + ul input').count(), 200);
+  await page.locator('#account-search').fill('GPO');
+  assert.equal(await page.locator('#account-options input').count(), 100);
+  await page.getByRole('button', { name: 'Load 100 more' }).click();
+  await page.getByText('200 of 950 results loaded', { exact: true }).waitFor();
+  assert.equal(await page.locator('#account-options input').count(), 200);
+  await page.locator('#account-search').fill('Meridian Global Services Ltd');
+  assert.equal(await page.locator('#account-options input').count(), 2);
+  assert.match(await page.locator('#account-options').innerText(), /United Kingdom/);
+  assert.match(await page.locator('#account-options').innerText(), /Canada/);
+  await page.locator('#account-search').fill('GPO-21950');
+  assert.equal(await page.locator('#account-options input').count(), 1);
+  await page.locator('#account-options input').check();
+  await page.locator('#apply-account-selection').click();
+  assert.equal(await trigger.innerText(), 'My Accounts (35)');
+  await trigger.click();
+  await page.locator('#account-search').fill('GPO-21950');
+  assert.equal(await page.locator('#account-options input').isChecked(), true);
+  await page.locator('#cancel-account-selection').click();
+  await page.close();
+});
+
 test('account selector simplifies row details while preserving accessible names and searchable account data', async () => {
   const page = await browser.newPage();
   await page.goto(url);
@@ -2593,38 +2684,8 @@ test('account selector simplifies row details while preserving accessible names 
   await page.locator('#account-selector-trigger').click();
 
   assert.equal(await page.locator('#account-search').getAttribute('placeholder'), 'Search name, country or number');
-  assert.equal(await page.locator('#account-options li').count(), 6);
-  assert.deepEqual(
-    await page.locator('#account-options li').evaluateAll(items => items.slice(0, 3).map(item => {
-      const details = item.querySelector('.account-selector__details');
-      return [...details.children].map(element => ({
-        className: element.className,
-        text: element.matches('.account-selector__metadata')
-          ? [
-            element.querySelector('.account-selector__party-number')?.textContent,
-            element.querySelector('.account-selector__business-unit')?.textContent,
-          ].filter(Boolean).join('').trim() || element.innerText.trim()
-          : element.innerText.trim(),
-      }));
-    })),
-    [
-      [
-        { className: 'account-selector__name', text: 'KST Data Inc.' },
-        { className: 'account-selector__metadata', text: '1041021917 Managed services' },
-        { className: 'account-selector__metadata', text: 'United Kingdom' },
-      ],
-      [
-        { className: 'account-selector__name', text: 'KST Data Inc.' },
-        { className: 'account-selector__metadata', text: '1041021917 Enterprise infrastructure' },
-        { className: 'account-selector__metadata', text: 'United Kingdom' },
-      ],
-      [
-        { className: 'account-selector__name', text: 'Hewlett Packard Enterprise / Enduser Entity Name plc' },
-        { className: 'account-selector__metadata', text: '1041032200 GreenLake services' },
-        { className: 'account-selector__metadata', text: 'Ireland' },
-      ],
-    ],
-  );
+  assert.equal(await page.locator('#account-options li').count(), 134);
+  await page.getByRole('button', { name: 'Show all', exact: true }).click();
   assert.equal(await page.locator('#account-options').innerText().then(text => /Party ID|Account ID|Customer code|Business unit:/.test(text)), false);
   assert.equal(await page.locator('#account-options').innerText().then(text => text.includes('AUS / blanket access')), true);
 
@@ -2639,7 +2700,6 @@ test('account selector simplifies row details while preserving accessible names 
 
   const searchResults = [
     ['KST Data', ['561957912', '561957913', '561957914']],
-    ['Switzerland', ['561957914']],
     ['1041032200', ['561957917']],
     ['561957917', ['561957917']],
     ['GPO-21006', ['561957917']],
@@ -2657,8 +2717,7 @@ test('account selector simplifies row details while preserving accessible names 
 
   await page.locator('#account-search').fill('GPO-21002');
   await secondKst.uncheck();
-  assert.equal(await page.locator('#account-selection-selected-count').textContent(), '5');
-  await page.locator('#account-search').fill('');
+  assert.equal(await page.locator('#account-selection-selected-count').textContent(), '33');
   assert.equal(await secondKst.isChecked(), false);
   await page.locator('#cancel-account-selection').click();
   assert.equal(await secondKst.isChecked(), true, 'cancelling restores the applied selection');

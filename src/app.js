@@ -100,6 +100,28 @@ const accounts = [
     metrics: { active: 16, maturing: 2, expired: 1, pastDue: 4000 },
   },
 ];
+const companyNames = ['Avenor', 'Beriton', 'Caldena', 'Dovelin', 'Eldora', 'Farnell', 'Galvion', 'Heliora', 'Invera', 'Jandor', 'Kestrel', 'Lumerin', 'Meridian', 'Nordhaven', 'Oriento', 'Palisade', 'Quorate', 'Riverton', 'Solara', 'Taverton', 'Umbra', 'Valence', 'Westhaven', 'Xanthe', 'Yarrow', 'Zenith'];
+const companyTypes = ['Systems', 'Analytics', 'Networks', 'Technologies', 'Cloud Services', 'Infrastructure', 'Logistics', 'Industries', 'Solutions', 'Holdings'];
+const countries = ['United Kingdom', 'Germany', 'France', 'Ireland', 'Switzerland', 'Netherlands', 'Japan', 'Singapore', 'Canada', 'Australia'];
+for (let index = 0; index < 944; index++) {
+  const name = `${companyNames[index % companyNames.length]} ${companyTypes[Math.floor(index / companyNames.length) % companyTypes.length]} ${['Ltd', 'GmbH', 'Group', 'International'][Math.floor(index / 260) % 4]}`;
+  accounts.push({
+    id: `700${String(index + 1).padStart(6, '0')}`,
+    name,
+    partyId: String(1042109101 + index * 10),
+    customerCode: `GPO-${21007 + index}`,
+    country: countries[index % countries.length],
+    metrics: { active: 0, maturing: 0, expired: 0, pastDue: 0 },
+  });
+}
+Object.assign(accounts[906], { name: 'Meridian Global Services Ltd', country: 'United Kingdom' });
+Object.assign(accounts[907], { name: 'Meridian Global Services Ltd', country: 'Canada' });
+Object.assign(accounts[908], { name: 'Companhia Internacional de Infraestrutura e Serviços Digitais do Atlântico', country: 'Brazil' });
+accounts.sort((a, b) => a.name.localeCompare(b.name) || a.partyId.localeCompare(b.partyId));
+const initialAccountIds = new Set([
+  ...accounts.filter(account => account.id.startsWith('561')).map(account => account.id),
+  ...accounts.filter(account => account.id.startsWith('700')).sort((a, b) => a.id.localeCompare(b.id)).slice(0, 28).map(account => account.id),
+]);
 let menuSection = 'contracts-documents';
 let lastMenuSection = 'contracts-documents';
 let currentPageSection = 'home';
@@ -111,8 +133,12 @@ const panelTransitions = new Map();
 let loginVideoAttempt = 0;
 let accountNotificationFrame;
 let lastNavigationTrigger = navToggle;
-let appliedAccountIds = new Set(accounts.map(account => account.id));
+let appliedAccountIds = new Set(initialAccountIds);
 let draftAccountIds = new Set(appliedAccountIds);
+let accountVisibleLimit = 100;
+let selectedAccountsExpanded = false;
+let accountLoadTimer;
+let accountSearchTimer;
 let appliedWidgetOrder = ['contracts', 'leasing', 'upcoming', 'support', 'invoicing'];
 let appliedWidgetVisibility = new Set(appliedWidgetOrder);
 let draftWidgetOrder = [...appliedWidgetOrder];
@@ -140,7 +166,6 @@ const dashboardAssetFiles = {
   logo: 'hpe-logo.svg',
   'header-search': 'header-search.svg',
   'invoice-search': 'search.svg',
-  'account-chevron': 'account-chevron.svg',
   refresh: 'refresh.svg',
   'status-warning': 'status-warning.svg',
   'status-info': 'status-info.svg',
@@ -742,11 +767,27 @@ function setPanel(open) {
 
 function updateAccountSelectionCount() {
   accountSelectionCount.textContent = String(draftAccountIds.size);
+  document.querySelector('#account-selector-label').textContent = `My Accounts (${appliedAccountIds.size})`;
 }
 
-function renderAccountOptions() {
+function renderAccountOptions(focusId = null) {
+  window.clearTimeout(accountLoadTimer);
+  accountOptions.removeAttribute('aria-busy');
+  const list = document.querySelector('.account-selector__list');
+  const scrollTop = list.scrollTop;
+  const query = accountSearch.value.trim().toLowerCase();
+  const matches = accounts.filter(account => [
+    account.name, account.country, account.partyId, account.id, account.customerCode, account.businessUnit,
+  ].filter(Boolean).join(' ').toLowerCase().includes(query));
+  const selected = matches.filter(account => draftAccountIds.has(account.id));
+  const available = matches.filter(account => !draftAccountIds.has(account.id));
+  if (focusId && !query && !draftAccountIds.has(focusId)) {
+    accountVisibleLimit = Math.max(accountVisibleLimit, available.findIndex(account => account.id === focusId) + 1);
+  }
+  if (focusId && selected.findIndex(account => account.id === focusId) > 0) selectedAccountsExpanded = true;
   accountOptions.replaceChildren();
-  for (const account of accounts) {
+
+  function makeRow(account) {
     const item = document.createElement('li');
     const label = document.createElement('label');
     const checkbox = document.createElement('input');
@@ -773,7 +814,7 @@ function renderAccountOptions() {
     partyNumberLabel.textContent = 'Party number ';
     partyNumber.className = 'account-selector__party-number';
     partyNumber.textContent = account.partyId;
-    numberLine.append(partyNumberLabel, partyNumber);
+    numberLine.append(partyNumberLabel, partyNumber, document.createTextNode(` · ${account.customerCode}`));
     accountDetails.className = 'account-selector__metadata';
     accountDetails.id = `account-location-${account.id}`;
     accountDetails.textContent = account.country;
@@ -791,24 +832,116 @@ function renderAccountOptions() {
     checkbox.setAttribute('aria-describedby', accountDetails.id);
 
     label.append(checkbox, details);
-    item.dataset.searchText = [
-      account.name,
-      account.country,
-      account.partyId,
-      account.id,
-      account.customerCode,
-      account.businessUnit,
-    ].filter(Boolean).join(' ').toLowerCase();
     item.append(label);
-    accountOptions.append(item);
+    return item;
+  }
+
+  function addHeading(title, id) {
+    const heading = document.createElement('h3');
+    heading.id = id;
+    heading.textContent = title;
+    return heading;
+  }
+  function addList(items, id, className = '') {
+    const result = document.createElement('ul');
+    result.setAttribute('aria-labelledby', id);
+    result.className = className;
+    for (const account of items) result.append(makeRow(account));
+    accountOptions.append(result);
+    return result;
+  }
+  function addHelper(text) {
+    const helper = document.createElement('p');
+    helper.className = 'account-selector__helper';
+    helper.textContent = text;
+    accountOptions.append(helper);
+  }
+  function addLoadMore(total, shown, description) {
+    addHelper(`${shown} of ${total} ${description} loaded`);
+    if (shown >= total) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'account-selector__load';
+    button.textContent = 'Load 100 more';
+    button.addEventListener('click', () => {
+      button.disabled = true;
+      button.textContent = 'Loading…';
+      accountOptions.setAttribute('aria-busy', 'true');
+      announceAccountStatus('Loading more accounts.');
+      accountLoadTimer = window.setTimeout(() => {
+        accountVisibleLimit += 100;
+        accountOptions.removeAttribute('aria-busy');
+        renderAccountOptions();
+        const rows = [...accountOptions.querySelectorAll('ul:last-of-type input')];
+        const firstNewRow = rows[shown] ?? rows.at(-1);
+        firstNewRow?.focus({ preventScroll: true });
+        firstNewRow?.scrollIntoView({ block: 'nearest' });
+        announceAccountStatus(`${Math.min(accountVisibleLimit, total)} of ${total} ${description} loaded.`);
+      }, 300);
+    });
+    accountOptions.append(button);
+  }
+
+  if (query) {
+    accountOptions.append(addHeading(`Search results · ${matches.length} of ${accounts.length}`, 'account-search-results-heading'));
+    addHelper('Search includes all authorized accounts, including unloaded results.');
+    addList(matches.slice(0, accountVisibleLimit), 'account-search-results-heading');
+    if (!matches.length) addHelper('No accounts found.');
+    if (matches.length > accountVisibleLimit) addLoadMore(matches.length, accountVisibleLimit, 'results');
+    addHelper(`${draftAccountIds.size} selected overall · ${selected.length} in these results`);
+  } else {
+    const groupHeading = document.createElement('div');
+    groupHeading.className = 'account-selector__group-heading';
+    groupHeading.append(addHeading(`Selected (${selected.length})`, 'selected-accounts-heading'));
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'account-selector__text-button';
+    toggle.textContent = selectedAccountsExpanded ? 'Show fewer' : 'Show all';
+    toggle.setAttribute('aria-expanded', String(selectedAccountsExpanded));
+    toggle.setAttribute('aria-controls', 'selected-accounts-more');
+    toggle.hidden = selected.length <= 1;
+    toggle.addEventListener('click', () => {
+      selectedAccountsExpanded = !selectedAccountsExpanded;
+      renderAccountOptions();
+      accountOptions.querySelector('[aria-controls="selected-accounts-more"]').focus({ preventScroll: true });
+    });
+    groupHeading.append(toggle);
+    accountOptions.append(groupHeading);
+    const selectedList = addList(selected.slice(0, 1), 'selected-accounts-heading');
+    selectedList.id = 'selected-accounts-list';
+    const selectedMore = addList(selected.slice(1), 'selected-accounts-heading');
+    selectedMore.id = 'selected-accounts-more';
+    selectedMore.hidden = !selectedAccountsExpanded;
+    if (selected.length > 1 && !selectedAccountsExpanded) addHelper(`Showing 1 of ${selected.length} selected`);
+    accountOptions.append(addHeading(`Available (${available.length})`, 'available-accounts-heading'));
+    addList(available.slice(0, accountVisibleLimit), 'available-accounts-heading');
+    addLoadMore(available.length, Math.min(accountVisibleLimit, available.length), 'available');
+  }
+  list.scrollTop = scrollTop;
+  if (focusId) {
+    const checkbox = document.getElementById(`account-checkbox-${focusId}`);
+    checkbox?.focus({ preventScroll: true });
+    checkbox?.scrollIntoView({ block: 'nearest' });
   }
 }
 
+function announceAccountStatus(message) {
+  document.querySelector('#account-selector-status').textContent = message;
+}
+
 function filterAccountOptions() {
-  const query = accountSearch.value.trim().toLowerCase();
-  for (const item of accountOptions.children) {
-    item.hidden = !item.dataset.searchText.includes(query);
-  }
+  window.clearTimeout(accountLoadTimer);
+  accountOptions.removeAttribute('aria-busy');
+  accountVisibleLimit = 100;
+  renderAccountOptions();
+  window.clearTimeout(accountSearchTimer);
+  accountSearchTimer = window.setTimeout(() => {
+    const query = accountSearch.value.trim().toLowerCase();
+    const count = accounts.filter(account => [
+      account.name, account.country, account.partyId, account.id, account.customerCode, account.businessUnit,
+    ].filter(Boolean).join(' ').toLowerCase().includes(query)).length;
+    announceAccountStatus(query ? `${count} search results.` : 'Showing all accounts.');
+  }, 250);
 }
 
 function positionAccountSelector() {
@@ -819,14 +952,16 @@ function positionAccountSelector() {
   const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
   const margin = 8;
   const gap = 8;
-  const panelWidth = Math.max(0, Math.min(640, viewportWidth - margin * 2, triggerRect.right - margin));
-  const maxPanelHeight = Math.max(0, Math.min(800, viewportHeight - margin * 2));
+  const panelWidth = Math.max(0, Math.min(480, viewportWidth - margin * 2, triggerRect.right - margin));
+  const maxPanelHeight = Math.max(0, Math.min(740, viewportHeight - margin * 2));
   const belowTop = triggerRect.bottom + gap;
   const belowSpace = viewportHeight - belowTop - margin;
   const aboveSpace = triggerRect.top - gap - margin;
   const placeAbove = belowSpace < Math.min(320, maxPanelHeight) && aboveSpace > belowSpace;
-  const panelHeight = Math.max(0, Math.min(maxPanelHeight, placeAbove ? aboveSpace : belowSpace));
-  const top = placeAbove ? triggerRect.top - gap - panelHeight : belowTop;
+  const availableHeight = Math.max(0, Math.min(maxPanelHeight, placeAbove ? aboveSpace : belowSpace));
+  const useViewport = availableHeight < Math.min(300, maxPanelHeight);
+  const panelHeight = useViewport ? maxPanelHeight : availableHeight;
+  const top = useViewport ? margin : placeAbove ? triggerRect.top - gap - panelHeight : belowTop;
   const left = Math.max(
     margin,
     Math.min(triggerRect.right - panelWidth, viewportWidth - panelWidth - margin),
@@ -844,7 +979,7 @@ function openAccountSelector() {
   if (accountSelectorDialog.open) return;
   draftAccountIds = new Set(appliedAccountIds);
   accountSearch.value = '';
-  renderAccountOptions();
+  selectedAccountsExpanded = false;
   filterAccountOptions();
   updateAccountSelectionCount();
   accountSelectorDialog.showModal();
@@ -856,9 +991,11 @@ window.addEventListener('resize', positionAccountSelector);
 window.visualViewport?.addEventListener('resize', positionAccountSelector);
 
 function discardAccountSelectionDraft() {
+  window.clearTimeout(accountLoadTimer);
+  window.clearTimeout(accountSearchTimer);
+  accountOptions.removeAttribute('aria-busy');
   draftAccountIds = new Set(appliedAccountIds);
   accountSearch.value = '';
-  renderAccountOptions();
   filterAccountOptions();
   updateAccountSelectionCount();
 }
@@ -891,22 +1028,25 @@ accountSelectorDialog.addEventListener('cancel', () => {
 });
 accountOptions.addEventListener('change', event => {
   if (!(event.target instanceof HTMLInputElement) || !event.target.matches('.account-selector__checkbox')) return;
-  if (event.target.checked) draftAccountIds.add(event.target.dataset.accountId);
-  else draftAccountIds.delete(event.target.dataset.accountId);
+  const id = event.target.dataset.accountId;
+  if (event.target.checked) draftAccountIds.add(id);
+  else draftAccountIds.delete(id);
+  renderAccountOptions(id);
   updateAccountSelectionCount();
+  announceAccountStatus(`${draftAccountIds.size} of ${accounts.length} accounts selected.`);
 });
 accountSearch.addEventListener('input', filterAccountOptions);
 document.querySelector('#select-all-accounts').addEventListener('click', () => {
   draftAccountIds = new Set(accounts.map(account => account.id));
   renderAccountOptions();
-  filterAccountOptions();
   updateAccountSelectionCount();
+  announceAccountStatus(`${draftAccountIds.size} of ${accounts.length} accounts selected.`);
 });
 document.querySelector('#clear-account-selection').addEventListener('click', () => {
   draftAccountIds.clear();
   renderAccountOptions();
-  filterAccountOptions();
   updateAccountSelectionCount();
+  announceAccountStatus('No accounts selected.');
 });
 document.querySelector('#account-selector-close').addEventListener('click', closeAccountSelector);
 document.querySelector('#cancel-account-selection').addEventListener('click', closeAccountSelector);
@@ -986,7 +1126,7 @@ const invoiceRows = [...document.querySelectorAll('#invoice-rows tr')];
 const supportRows = [...document.querySelectorAll('#support-rows tr')];
 const requestRows = [...document.querySelectorAll('#request-rows tr')];
 const contractRows = [...document.querySelectorAll('#contract-document-rows tr')];
-const dashboardRows = [...leaseRows, ...invoiceRows, ...supportRows, ...requestRows, ...contractRows];
+const dashboardRows = [...leaseRows, ...invoiceRows, ...requestRows, ...contractRows];
 const numberFormat = new Intl.NumberFormat('en-US');
 const currencyFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -1030,9 +1170,7 @@ function updateDashboard() {
   document.querySelector('#request-empty').hidden = visibleRequests > 0;
 
   const visibleCases = supportRows.filter(row => !row.hidden).length;
-  const selectedCases = supportRows.filter(row => appliedAccountIds.has(row.dataset.accountId)).length;
-  const accountScope = appliedAccountIds.size === accounts.length ? 'all accounts' : 'selected accounts';
-  document.querySelector('#support-summary').textContent = `Showing ${visibleCases} of ${selectedCases} recent cases for ${accountScope}.`;
+  document.querySelector('#support-summary').textContent = `Showing ${visibleCases} of ${supportRows.length} recent cases for your contacts.`;
   document.querySelector('#support-empty').hidden = visibleCases > 0;
 
   const visibleContracts = contractRows.filter(row => !row.hidden).length;
