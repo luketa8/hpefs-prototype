@@ -775,6 +775,8 @@ function renderAccountOptions(focusId = null) {
   accountOptions.removeAttribute('aria-busy');
   const list = document.querySelector('.account-selector__list');
   const scrollTop = list.scrollTop;
+  const previousCheckbox = focusId ? document.getElementById(`account-checkbox-${focusId}`) : null;
+  const previousFocusTop = previousCheckbox?.getBoundingClientRect().top;
   const query = accountSearch.value.trim().toLowerCase();
   const matches = accounts.filter(account => [
     account.name, account.country, account.partyId, account.id, account.customerCode, account.businessUnit,
@@ -784,7 +786,6 @@ function renderAccountOptions(focusId = null) {
   if (focusId && !query && !draftAccountIds.has(focusId)) {
     accountVisibleLimit = Math.max(accountVisibleLimit, available.findIndex(account => account.id === focusId) + 1);
   }
-  if (focusId && selected.findIndex(account => account.id === focusId) > 0) selectedAccountsExpanded = true;
   accountOptions.replaceChildren();
 
   function makeRow(account) {
@@ -920,8 +921,22 @@ function renderAccountOptions(focusId = null) {
   list.scrollTop = scrollTop;
   if (focusId) {
     const checkbox = document.getElementById(`account-checkbox-${focusId}`);
-    checkbox?.focus({ preventScroll: true });
-    checkbox?.scrollIntoView({ block: 'nearest' });
+    const listBounds = list.getBoundingClientRect();
+    const visibleCheckboxes = [...accountOptions.querySelectorAll('.account-selector__checkbox')].filter(input => {
+      if (input.closest('[hidden]')) return false;
+      const bounds = input.getBoundingClientRect();
+      return bounds.top >= listBounds.top && bounds.bottom <= listBounds.bottom;
+    });
+    const focusTarget = visibleCheckboxes.includes(checkbox)
+      ? checkbox
+      : visibleCheckboxes.reduce((closest, input) => {
+        const distance = Math.abs(input.getBoundingClientRect().top - previousFocusTop);
+        const closestDistance = closest
+          ? Math.abs(closest.getBoundingClientRect().top - previousFocusTop)
+          : Infinity;
+        return distance < closestDistance ? input : closest;
+      }, null);
+    (focusTarget ?? list).focus({ preventScroll: true });
   }
 }
 
@@ -1029,11 +1044,13 @@ accountSelectorDialog.addEventListener('cancel', () => {
 accountOptions.addEventListener('change', event => {
   if (!(event.target instanceof HTMLInputElement) || !event.target.matches('.account-selector__checkbox')) return;
   const id = event.target.dataset.accountId;
-  if (event.target.checked) draftAccountIds.add(id);
+  const checked = event.target.checked;
+  if (checked) draftAccountIds.add(id);
   else draftAccountIds.delete(id);
   renderAccountOptions(id);
   updateAccountSelectionCount();
-  announceAccountStatus(`${draftAccountIds.size} of ${accounts.length} accounts selected.`);
+  const account = accounts.find(item => item.id === id);
+  announceAccountStatus(`${account.name} ${checked ? 'selected' : 'deselected'}. ${draftAccountIds.size} of ${accounts.length} accounts selected.`);
 });
 accountSearch.addEventListener('input', filterAccountOptions);
 document.querySelector('#select-all-accounts').addEventListener('click', () => {

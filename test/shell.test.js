@@ -2634,6 +2634,64 @@ test('account selector keeps its controls fixed around one scrolling list', asyn
   await page.close();
 });
 
+test('regrouping accounts keeps the current list position and visible focus', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(url);
+  await openShell(page);
+  await page.locator('#account-selector-trigger').click();
+  const list = page.locator('.account-selector__list');
+
+  async function toggleWithoutJump(checkbox) {
+    await checkbox.scrollIntoViewIfNeeded();
+    await checkbox.focus();
+    const before = await list.evaluate(element => element.scrollTop);
+    await page.keyboard.press('Space');
+    const state = await list.evaluate(element => {
+      const focused = document.activeElement;
+      const bounds = element.getBoundingClientRect();
+      const focusBounds = focused.getBoundingClientRect();
+      return {
+        scrollTop: element.scrollTop,
+        focusInList: element.contains(focused),
+        focusVisible: focusBounds.top >= bounds.top && focusBounds.bottom <= bounds.bottom,
+      };
+    });
+    assert.ok(before > 300);
+    assert.ok(Math.abs(state.scrollTop - before) <= 1, `${before} -> ${state.scrollTop}`);
+    assert.equal(state.focusInList, true);
+    assert.equal(state.focusVisible, true);
+  }
+
+  await toggleWithoutJump(page.locator('#available-accounts-heading + ul input').nth(50));
+  assert.equal(await page.locator('#account-selection-selected-count').textContent(), '35');
+  assert.equal(await page.locator('#selected-accounts-more').isHidden(), true);
+  await page.getByRole('button', { name: 'Show all', exact: true }).click();
+  await toggleWithoutJump(page.locator('#selected-accounts-more input').nth(15));
+  assert.equal(await page.locator('#account-selection-selected-count').textContent(), '34');
+
+  await page.getByRole('button', { name: 'Show fewer', exact: true }).click();
+  const pointerAccount = page.locator('#available-accounts-heading + ul input').nth(70);
+  await pointerAccount.scrollIntoViewIfNeeded();
+  const beforeClick = await list.evaluate(element => element.scrollTop);
+  await pointerAccount.click();
+  assert.ok(Math.abs(await list.evaluate(element => element.scrollTop) - beforeClick) <= 1);
+  assert.equal(await page.locator('#account-selection-selected-count').textContent(), '35');
+  assert.equal(await page.locator('#selected-accounts-more').isHidden(), true);
+
+  await page.locator('#account-search').fill('GPO');
+  const searchAccount = page.locator('#account-options input').nth(50);
+  await searchAccount.scrollIntoViewIfNeeded();
+  await searchAccount.focus();
+  const searchId = await searchAccount.getAttribute('id');
+  const beforeSearchToggle = await list.evaluate(element => element.scrollTop);
+  await page.keyboard.press('Space');
+  assert.equal(await page.evaluate(() => document.activeElement.id), searchId);
+  assert.ok(Math.abs(await list.evaluate(element => element.scrollTop) - beforeSearchToggle) <= 1);
+  await page.keyboard.press('Tab');
+  assert.notEqual(await page.evaluate(() => document.activeElement.id), searchId);
+  await page.close();
+});
+
 test('scalable account selection searches, loads and preserves draft focus', async () => {
   const page = await browser.newPage();
   await page.goto(url);
