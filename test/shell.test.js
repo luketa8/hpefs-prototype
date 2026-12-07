@@ -45,6 +45,33 @@ async function openShell(page) {
   assert.ok(await page.locator('.app-frame').evaluate(frame => frame.getBoundingClientRect().width > 0));
 }
 
+test('workspace card primary actions align to the right at desktop and mobile widths', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  await page.goto(url);
+  await openShell(page);
+  await page.locator('#widget-support').evaluate(card => {
+    const button = document.createElement('button');
+    button.className = 'dashboard-primary-button';
+    button.textContent = 'Test action';
+    card.append(button);
+  });
+  for (const width of [1440, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const selector of ['#widget-leasing .request-submit', '#widget-support > .dashboard-primary-button']) {
+      const geometry = await page.locator(selector).evaluate(button => {
+        const card = button.parentElement;
+        const cardRect = card.getBoundingClientRect();
+        const buttonRect = button.getBoundingClientRect();
+        const paddingRight = parseFloat(getComputedStyle(card).paddingRight);
+        return { buttonRight: buttonRect.right, contentRight: cardRect.right - paddingRight, buttonLeft: buttonRect.left, contentLeft: cardRect.left + parseFloat(getComputedStyle(card).paddingLeft) };
+      });
+      assert.ok(Math.abs(geometry.buttonRight - geometry.contentRight) < 1, `${selector} at ${width}px`);
+      assert.ok(geometry.buttonLeft >= geometry.contentLeft - 1, `${selector} fits at ${width}px`);
+    }
+  }
+  await page.close();
+});
+
 test('HPE favicons load for browsers and home-screen shortcuts', async () => {
   const page = await browser.newPage();
   await page.goto(url);
@@ -418,6 +445,7 @@ test('legacy screenshot destinations retain the shell and return keyboard focus'
     ['#widget-leasing [data-legacy-screen="purchase-requests"]', 'A--Clicks-on-Purchase---filter-button.jpg'],
     ['#widget-leasing [data-legacy-screen="purchase-details"]', 'UEOL-request.png'],
     ['#widget-contracts .documents-button', 'Widget-Contract-and-Documents---view-document.jpg'],
+    ['#widget-invoicing [data-legacy-screen="invoices"]', 'Invoice-Journey.png'],
   ];
   for (const [selector, filename] of destinations) {
     const trigger = page.locator(selector).first();

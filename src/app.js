@@ -325,6 +325,11 @@ const legacyScreens = {
     title: 'Purchase request details',
     description: 'Legacy Asset Request Details showing a submitted purchase, its status timeline, asset details and PO number requirements.',
   },
+  invoices: {
+    file: 'Invoice-Journey.png',
+    title: 'Invoices',
+    description: 'Legacy invoice dialog with invoice search, customer and contract details, invoice amounts, dates and pagination.',
+  },
   documents: {
     file: 'Widget-Contract-and-Documents---view-document.jpg',
     title: 'Contract documents',
